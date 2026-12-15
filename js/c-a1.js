@@ -110,6 +110,14 @@ Object.assign(C.art,{
 });
 
 var NUM='(?:\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
+/* «أركب الحافلة»: the type step compares whole sentences, so every natural variant is listed */
+var BUS=['by bus','by bus every day','every day i take the bus','every day i go by bus'];
+['','always ','usually ','often '].forEach(function(f){
+ ['','every day','everyday','every morning'].forEach(function(t){
+  ['take the bus','take a bus','get the bus','catch the bus','ride the bus','use the bus','go by bus','come by bus','travel by bus','go on the bus'].forEach(function(v){
+   ['','to university','to the university','there'].forEach(function(d){BUS.push(['i',f+v,d,t].filter(Boolean).join(' '));});});
+  ['go to university by bus','go to the university by bus','go there by bus','go to university on the bus'].forEach(function(v){BUS.push(['i',f+v,t].filter(Boolean).join(' '));});
+ });});
 
 Object.assign(C.eps,{
 
@@ -217,7 +225,7 @@ l7:{id:'l7',n:7,section:'adult',lvl:'A1',title:'في محطة الحافلات',
 /* ===================== EPISODE 8 (A1 finale) ===================== */
 l8:{id:'l8',n:8,section:'adult',lvl:'A1',title:'يومي الجديد',
  blurb:'تحدّث سارة عن يومك الجديد في المدينة، ثم تكتب رسالة قصيرة إلى عائلتك.',
- hero:{left:'a',right:'b',lm:'smile',rm:'tired',b1:"You look tired!",b2:"I get up at six!",label:'سارة تسأل عمر المتعب عن مواعيد يومه'},
+ hero:{left:'a',right:'b',lm:'smile',rm:'tired',b1:"You look tired!",b2:"I go to bed late!",label:'سارة تسأل عمر المتعب عن مواعيد يومه'},
  skills:[['أن تصف يومك','I get up at seven.'],['أن تتحدث عن عادات غيرك','She always gets up at six.'],['أن تقول كم مرة تفعل شيئاً','I usually… · I never…'],['أن تكتب رسالة قصيرة','Dear family, …']],
  tease:'الموسم الثاني «الحياة في المدينة»: يوم الاثنين يجتمع الأصدقاء ويتحدثون عن رحلة الجمعة… ماذا رأوا؟ وماذا أكلوا؟ ستتعلم أن تحكي ما حدث بالإنجليزية!',
  steps:[
@@ -232,7 +240,7 @@ l8:{id:'l8',n:8,section:'adult',lvl:'A1',title:'يومي الجديد',
   en:'I usually have breakfast at home.',
   opts:['عادةً أتناول الفطور في البيت.','لا أتناول الفطور في البيت أبداً.','دائماً أتناول الغداء في البيت.'],a:0,
   hint:'كلمتان مهمّتان: كلمة التكرار، واسم الوجبة.',
-  ok:'[[usually]] = عادةً، [[always]] = دائماً، [[never]] = لا… أبداً. وتأتي قبل الفعل: [[I usually have…]]'},
+  ok:'[[usually]] = عادةً، [[always]] = دائماً، [[never]] = لا… أبداً. وتأتي قبل الفعل: [[I usually have…]]، لكنها تأتي بعد [[am]] و[[is]] و[[are]]: [[He\'s always tired.]]'},
 
  {t:'pick',ctx:'سارة تضحك وتتحدث عن عمر.',q:'ماذا يفعل عمر في منتصف الليل؟',key:'p',label:'عادة عمر',who:'a',
   en:'Omar goes to bed at midnight!',
@@ -264,7 +272,7 @@ l8:{id:'l8',n:8,section:'adult',lvl:'A1',title:'يومي الجديد',
   ok:'الترتيب: الشخص، ثم كلمة التكرار، ثم الفعل مع s: [[She always gets up…]]'},
 
  {t:'type',ctx:'سارة تسأل كيف تذهب إلى الجامعة. أنت تركب الحافلة كل يوم.',key:'w',label:'كيف تذهب؟',who:'a',say:'And how do you go to university?',
-  good:['i take the bus','i go by bus','i take a bus','i get the bus','i ride the bus','by bus','i take the bus every day','i go by bus every day','i take the bus every morning','i usually take the bus','i always take the bus','i usually go by bus','i always go by bus','i take the bus to university','i go to university by bus','i take the bus to the university','i go to the university by bus','i always take the bus to university','i usually take the bus to university'],
+  good:BUS,
   answer:'I take the bus.',
   ok:'نقول [[I take the bus]] أو [[I go by bus]]. انتبه: [[by bus]] بلا [[the]].',
   hints:[
@@ -287,15 +295,15 @@ l8:{id:'l8',n:8,section:'adult',lvl:'A1',title:'يومي الجديد',
   bot:{who:'a',goal:'Tell Sara what time you get up, how you go to university, and what you usually do in the evening.',
    start:['Tell me about your day. What time do you get up?','حدّثني عن يومك. متى تستيقظ؟'],
    stages:[
-    {id:'up',label:'قل متى تستيقظ',accept:'\\b('+NUM+')\\b',
+    {id:'up',label:'قل متى تستيقظ',accept:'\\b('+NUM+')\\b',topic:"\\b(?:at|around|about|get up|wake up|o'clock|am|pm|morning|half past|quarter)\\b|^(?:\\w+)$",
      reply:'$1? OK! And how do you go to university?',reply_ar:'حسناً! وكيف تذهب إلى الجامعة؟',
      hint:'قل الساعة التي تستيقظ فيها، مع حرف الجر المناسب للوقت.',
      example:'I get up at seven.',after:'تذكّر: [[at]] مع الساعة.'},
-    {id:'go',label:'قل كيف تذهب إلى الجامعة',accept:'\\b(bus|car|walk|train|taxi|metro|bike|foot|subway)\\b',
+    {id:'go',label:'قل كيف تذهب إلى الجامعة',accept:'\\b(bus|car|walk|train|taxi|metro|bike|foot|subway|drive|drives|bicycle|motorcycle|motorbike|tram|scooter|cycle|minibus|uber)\\b',
      reply:'Nice! And what do you usually do in the evening?',reply_ar:'جميل! وماذا تفعل عادةً في المساء؟',
      hint:'قل كيف تذهب: بالحافلة أو بالسيارة أو مشياً.',
      example:'I take the bus.'},
-    {id:'evening',label:'قل ماذا تفعل في المساء',accept:'\\b(always|usually|often|sometimes|never|every)\\b|\\bi (study|read|watch|cook|call|play|go|walk|sleep|eat|have|work|listen|talk|do|write|relax|visit|drink|meet|learn|pray|clean|phone|practise|practice)\\b',
+    {id:'evening',label:'قل ماذا تفعل في المساء',accept:'\\b(always|usually|often|sometimes|never|every)\\b|\\b(?:i|we) (?:just |also |then |like to |love to )?(study|read|watch|cook|call|play|go|walk|sleep|eat|have|work|listen|talk|do|write|relax|visit|drink|meet|learn|pray|clean|phone|practise|practice|stay|rest|see|help|spend|use|make|take|get|come|chat|hang|sit|exercise|prepare|browse|surf|look|revise|review|run|swim|shop|like|love|enjoy)\\b',
      reply:'That sounds great! Your English is really good now!',reply_ar:'يبدو هذا رائعاً! إنجليزيتك جيدة جداً الآن!',
      hint:'قل شيئاً تفعله في المساء، وجرّب كلمة مثل [[usually]].',
      example:'I usually study in the evening.',after:'أحسنت! وصفت يومك كله بالإنجليزية. بقيت خطوة أخيرة…'}]}},

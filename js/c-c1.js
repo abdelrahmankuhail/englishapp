@@ -77,10 +77,10 @@ c1e1:{id:"c1e1",n:1,section:"adult",lvl:"C1",title:"قيادة الاجتماع"
   words:["I","take","your","point","but","I'm","not","sure","we","can","afford","to","wait","catch","must"],
   answer:"I take your point but I'm not sure we can afford to wait",show:"I take your point, but I'm not sure we can afford to wait.",
   hint:"ابدأ بالاعتراف برأيه، ثم [[but]]، ثم رأيك مخفّفاً بـ [[I'm not sure]].",
-  ok:"[[I'm not sure we can afford to…]] أقوى بكثير من أن تبدو، لكنها أهدأ من [[We can't wait.]]"},
+  ok:"[[I'm not sure we can afford to…]] أقوى بكثير مما تبدو، لكنها أهدأ من [[We can't wait.]]"},
 
  {t:"type",ctx:"عمر يقول إن الخطة كلها خاطئة. أكمل جملتك بعبارة تعترف بوجهة نظره قبل أن تعترض.",key:"w",label:"اعترف ثم اعترض",who:"b",say:"Honestly, this whole plan is wrong.",
-  good:["i take your point","i see your point","i take your point omar","i see your point omar","i see what you mean","i understand your point","that's a fair point","fair point","point taken","i hear what you're saying","i take your point but","i see what you mean omar","that is a fair point","thats a fair point","i hear what you are saying","i hear what youre saying","i see where you're coming from","i see where you are coming from","you have a point","you've got a point","you've a point"],
+  good:["i take your point","i see your point","i take your point omar","i see your point omar","i see what you mean","i understand your point","that's a fair point","fair point","point taken","i hear what you're saying","i take your point but","i see what you mean omar","that is a fair point","thats a fair point","i hear what you are saying","i hear what youre saying","i see where you're coming from","i see where you are coming from","you have a point","you've got a point","you've a point","i hear you","i hear you omar","i understand","i understand what you mean","i understand where you're coming from","i understand where you are coming from","i understand your concern","i see your concern","i get your point","i can see your point","i see what you're saying","i see what you are saying","i know what you mean","good point","that's a good point","that is a good point","you may be right","you might be right","you may have a point","you might have a point","i see your point but","i take your point omar but"],
   answer:"I take your point.",
   ok:"بعدها تقول: [[…, but I think we need to look at the figures first.]] الاعتراف أولاً يجعل الطرف الآخر أكثر استعداداً للاستماع.",
   hints:[
@@ -98,7 +98,7 @@ c1e1:{id:"c1e1",n:1,section:"adult",lvl:"C1",title:"قيادة الاجتماع"
      reply:"Right. Honestly, though, I think the plan is far too ambitious.",reply_ar:"حسناً. لكن بصراحة، أظن أن الخطة طموحة أكثر من اللازم.",
      hint:"قل للحاضرين لماذا اجتمعتم اليوم: ما الذي يجب أن تقرروه؟",
      example:"Thanks for coming. The aim today is to agree on the launch date."},
-    {id:"objection",label:"تعامل مع الاعتراض بلباقة",accept:"\\b(i take your point|i see your point|fair point|with respect|i understand|i hear you|i hear what|that's a fair|i appreciate|i see what you mean|good point|valid point|you may be right|you might be right|you have a point|you've got a point|point taken)\\b",
+    {id:"objection",label:"تعامل مع الاعتراض بلباقة",accept:"\\b(i take your point|i see your point|i see where|i get your point|i can see your point|i see your concern|fair point|with respect|i understand|i hear you|i hear what|that's a fair|i appreciate|i see what you mean|good point|valid point|you may be right|you might be right|you have a point|you've got a point|point taken)\\b",
      reply:"All right, I could accept a phased approach. So what have we decided?",reply_ar:"حسناً، يمكنني قبول التنفيذ على مراحل. إذن، ماذا قررنا؟",
      hint:"اعترف أولاً بأن لعمر وجهة نظر، ثم قدّم رأيك أو حلاً وسطاً.",
      example:"I take your point, Omar, but what if we start with one district?",after:"ممتاز! اعترفت برأيه قبل أن تقدّم بديلك، فبقي النقاش هادئاً."},
@@ -165,7 +165,7 @@ c1e2:{id:"c1e2",n:2,section:"adult",lvl:"C1",title:"رسالة صعبة",
   ok:"الاسم [[decision]] والمبني للمجهول يجعلان الجملة موضوعية وأقل شخصية: لا [[we]] ولا [[I]]."},
 
  {t:"type",ctx:"سارة تطلب منك تحويل الفعل إلى اسم. اكتب الاسم المناسب للفراغ، أو الجملة كاملة.",key:"w",label:"حوّل الفعل إلى اسم",who:"a",say:"Costs have been reduced significantly. So: there has been a significant … in costs.",
-  good:["reduction","a reduction","significant reduction","a significant reduction","a significant reduction in costs","there has been a significant reduction in costs","decrease","a significant decrease","there has been a significant decrease in costs","fall","a significant fall","drop","a significant drop","cut","a significant cut","a decrease","significant decrease","a significant decrease in costs","a fall","a significant fall in costs","there has been a significant fall in costs","a drop","a significant drop in costs","there has been a significant drop in costs"],
+  good:["reduction","a reduction","significant reduction","a significant reduction","a significant reduction in costs","there has been a significant reduction in costs","decrease","a significant decrease","there has been a significant decrease in costs","fall","a significant fall","drop","a significant drop","cut","a significant cut","a decrease","significant decrease","a significant decrease in costs","a fall","a significant fall in costs","there has been a significant fall in costs","a drop","a significant drop in costs","there has been a significant drop in costs","reduction in costs","a reduction in costs","significant reduction in costs","there has been a significant reduction","decline","a decline","significant decline","a significant decline","a significant decline in costs","there has been a significant decline in costs","significant fall","significant drop"],
   answer:"reduction",
   ok:"[[reduce → a reduction in]]، [[decide → the decision to]]، [[expand → the expansion of]]. هذا التحويل من أهم سمات الكتابة الرسمية.",
   hints:[
@@ -241,17 +241,17 @@ c1e3:{id:"c1e3",n:3,section:"adult",lvl:"C1",title:"مقابلة صحفية",
 
  {t:"build",ctx:"آدم يسأل: ماذا يحتاج القادم الجديد أكثر من أي شيء؟ تجيب بجملة تأكيد.",key:"b",label:"جملة What",who:"j",say:"What do newcomers need most, in your view?",
   words:["What","newcomers","need","most","is","someone","to","talk","to","Which","are"],
-  answer:"What newcomers need most is someone to talk to",show:"What newcomers need most is someone to talk to.",
+  answer:"What newcomers need most is someone to talk to",alts:['What newcomers most need is someone to talk to'],show:"What newcomers need most is someone to talk to.",
   hint:"ابدأ بـ [[What]] + الفاعل + الفعل، ثم [[is]]، ثم المعلومة التي تريد إبرازها.",
   ok:"الفعل بعد جملة [[What…]] يكون مفرداً عادةً: [[What newcomers need is…]] وليس [[are]]."},
 
  {t:"type",ctx:"آدم يقول إن نجاح المشروع سببه التطبيق. أنت تصحّحه وتؤكد دور المتطوعين. أعد كتابة الجملة بصيغة It was … who.",key:"w",label:"جملة It was",who:"j",say:"So the app made the difference? Rewrite: The volunteers made the difference.",
-  good:["it was the volunteers who made the difference","it was the volunteers that made the difference","it was our volunteers who made the difference","it was our volunteers that made the difference","no it was the volunteers who made the difference","actually it was the volunteers who made the difference","no it was the volunteers that made the difference","actually it was the volunteers that made the difference","no it was our volunteers who made the difference","actually it was our volunteers who made the difference"],
+  good:["it was the volunteers who made the difference","it was the volunteers that made the difference","it was our volunteers who made the difference","it was our volunteers that made the difference","no it was the volunteers who made the difference","actually it was the volunteers who made the difference","no it was the volunteers that made the difference","actually it was the volunteers that made the difference","no it was our volunteers who made the difference","actually it was our volunteers who made the difference","it was the volunteers who made the difference not the app","it was the volunteers that made the difference not the app","no it was the volunteers who made the difference not the app","no it was the volunteers that made the difference not the app","actually it was the volunteers who made the difference not the app","it was the volunteers not the app who made the difference","it was the volunteers not the app that made the difference","no it was the volunteers not the app who made the difference"],
   answer:"It was the volunteers who made the difference.",
   ok:"[[It was the volunteers who…]] تعني: المتطوعون تحديداً، لا التطبيق. هذا هو التأكيد بالمقارنة الضمنية.",
   hints:[
    ["^the volunteers","ابدأ بـ [[It was]] ثم ضع [[the volunteers]] بعدها."],
-   ["\\bit (is|'s)\\b","الحدث في الماضي، فاستخدم [[It was]]."],
+   ["\\bit( is|'s)\\b","الحدث في الماضي، فاستخدم [[It was]]."],
    ["\\bwhich\\b","للأشخاص نستخدم [[who]] أو [[that]]، لا [[which]]."],
    ["\\bvolunteers made\\b","تنقصك كلمة الربط بين الجزأين: [[who]] أو [[that]]."]],
   hint0:"الصيغة: [[It was]] + المعلومة المهمة + [[who]] + بقية الجملة."},
@@ -290,7 +290,7 @@ c1e3:{id:"c1e3",n:3,section:"adult",lvl:"C1",title:"مقابلة صحفية",
     {id:"future",label:"تحدث عن خطط المستقبل",accept:"\\b(what we|next|plan|plans|planning|hope|hoping|want|aim|going to|will|we'll|would like|we'd like|expand|grow)\\b",
      reply:"Thank you. That's everything I need.",reply_ar:"شكراً لك. هذا كل ما أحتاجه.",
      hint:"اذكر خطوة أو خطتين للمرحلة القادمة.",
-     example:"What we want to do next is expand to three more districts.",after:"أحسنت! مقابلة واثقة ومتوازنة."}]}}
+     topic:"\\b(?:expand|grow|districts?|volunteers?|bridges|project|app|city|cities|newcomers?|people|funding|partners?|launch|open|train|reach|community|programme|program|mentors?|schools?|universit\\w+)\\b",example:"What we want to do next is expand to three more districts.",after:"أحسنت! مقابلة واثقة ومتوازنة."}]}}
  ]},
 
 /* ===================== C1 · EPISODE 4 ===================== */
@@ -337,7 +337,7 @@ c1e4:{id:"c1e4",n:4,section:"adult",lvl:"C1",title:"أزمة",
   ok:"[[Not only did the app crash]] أقوى من [[The app crashed and…]]. والجزء الثاني عادي: [[but we also lost…]]."},
 
  {t:"type",ctx:"اكتب جملة شرطية مختلطة تربط خطأ الأسبوع الماضي بالوضع الآن.",key:"w",label:"شرط مختلط",who:"d",say:"We didn't upgrade the servers last week, so the app is down now.",
-  good:["if we had upgraded the servers last week the app wouldn't be down now","if we had upgraded the servers last week the app would not be down now","if we'd upgraded the servers last week the app wouldn't be down now","if we'd upgraded the servers last week the app would not be down now","had we upgraded the servers last week the app wouldn't be down now","had we upgraded the servers last week the app would not be down now","if we had upgraded the servers last week the app would be working now","if we'd upgraded the servers last week the app would be working now","had we upgraded the servers last week the app would be working now","the app wouldn't be down now if we had upgraded the servers last week","the app wouldn't be down now if we'd upgraded the servers last week","the app would not be down now if we had upgraded the servers last week","the app would not be down now if we'd upgraded the servers last week","the app wouldn't be down now had we upgraded the servers last week","if we had upgraded the servers last week the app wouldnt be down now","had we upgraded the servers last week the app wouldnt be down now","the app wouldnt be down now if we had upgraded the servers last week"],
+  good:["if we had upgraded the servers last week the app wouldn't be down now","if we had upgraded the servers last week the app would not be down now","if we'd upgraded the servers last week the app wouldn't be down now","if we'd upgraded the servers last week the app would not be down now","had we upgraded the servers last week the app wouldn't be down now","had we upgraded the servers last week the app would not be down now","if we had upgraded the servers last week the app would be working now","if we'd upgraded the servers last week the app would be working now","had we upgraded the servers last week the app would be working now","the app wouldn't be down now if we had upgraded the servers last week","the app wouldn't be down now if we'd upgraded the servers last week","the app would not be down now if we had upgraded the servers last week","the app would not be down now if we'd upgraded the servers last week","the app wouldn't be down now had we upgraded the servers last week","if we had upgraded the servers last week the app wouldnt be down now","had we upgraded the servers last week the app wouldnt be down now","the app wouldnt be down now if we had upgraded the servers last week","if we had upgraded the servers the app wouldn't be down","the app wouldn't be down if we had upgraded the servers","if we had upgraded the servers the app wouldn't be down now","the app wouldn't be down now if we had upgraded the servers","if we had upgraded the servers the app would not be down","the app would not be down if we had upgraded the servers","if we had upgraded the servers the app would not be down now","the app would not be down now if we had upgraded the servers","if we had upgraded the servers last week the app wouldn't be down","the app wouldn't be down if we had upgraded the servers last week","if we had upgraded the servers last week the app would not be down","the app would not be down if we had upgraded the servers last week","if we'd upgraded the servers the app wouldn't be down","the app wouldn't be down if we'd upgraded the servers","if we'd upgraded the servers the app wouldn't be down now","the app wouldn't be down now if we'd upgraded the servers","if we'd upgraded the servers the app would not be down","the app would not be down if we'd upgraded the servers","if we'd upgraded the servers the app would not be down now","the app would not be down now if we'd upgraded the servers","if we'd upgraded the servers last week the app wouldn't be down","the app wouldn't be down if we'd upgraded the servers last week","if we'd upgraded the servers last week the app would not be down","the app would not be down if we'd upgraded the servers last week","had we upgraded the servers the app wouldn't be down","had we upgraded the servers the app wouldn't be down now","had we upgraded the servers the app would not be down","had we upgraded the servers the app would not be down now","had we upgraded the servers last week the app wouldn't be down","had we upgraded the servers last week the app would not be down","if we had upgraded the servers the app would be working now","if we had upgraded the servers last week the app would be working","if we had upgraded the servers last week the app would be up now","if we had upgraded the servers last week the app would be running now","if we had upgraded the servers last week it wouldn't be down now","if we had upgraded the servers last week it would not be down now","if we'd upgraded the servers the app would be working now","if we'd upgraded the servers last week the app would be working","if we'd upgraded the servers last week the app would be up now","if we'd upgraded the servers last week the app would be running now","if we'd upgraded the servers last week it wouldn't be down now","if we'd upgraded the servers last week it would not be down now","had we upgraded the servers the app would be working now","had we upgraded the servers last week the app would be working","had we upgraded the servers last week the app would be up now","had we upgraded the servers last week the app would be running now","had we upgraded the servers last week it wouldn't be down now","had we upgraded the servers last week it would not be down now"],
   answer:"If we had upgraded the servers last week, the app wouldn't be down now.",
   ok:"الشرط في الماضي ([[had upgraded]]) والنتيجة في الحاضر ([[wouldn't be down now]]). ويمكن التقديم الرسمي: [[Had we upgraded…]]",
   hints:[
@@ -370,7 +370,7 @@ c1e4:{id:"c1e4",n:4,section:"adult",lvl:"C1",title:"أزمة",
   bot:{who:"c",goal:"Explain what went wrong, reflect on it with a mixed conditional or inversion, then say what you'll do next.",
    start:["I heard about the launch. Are you okay? What happened?","سمعت عن الإطلاق. هل أنت بخير؟ ماذا حدث؟"],
    stages:[
-    {id:"what",label:"اشرح ما حدث",accept:"\\b(crash|crashed|down|outage|went wrong|failed|fail|problem|stopped|couldn't cope|could not cope|overload|overloaded|servers?|too many)\\b",
+    {id:"what",label:"اشرح ما حدث",accept:"\\b(crash|crashed|down|outage|went wrong|failed|fail|problem|stopped|couldn't cope|could not cope|couldn't handle|could not handle|overload|overloaded|servers?|too many|capacity|demand|traffic|collapsed?|broke|offline|unavailable)\\b",
      reply:"Oh no. Looking back, what would you have done differently?",reply_ar:"يا للأسف. بالنظر إلى الوراء، ماذا كنت ستفعل بشكل مختلف؟",
      hint:"صف المشكلة في جملة أو جملتين: ماذا حدث للتطبيق؟",
      example:"The app crashed because too many people tried to sign up at once."},
@@ -381,7 +381,7 @@ c1e4:{id:"c1e4",n:4,section:"adult",lvl:"C1",title:"أزمة",
     {id:"next",label:"اذكر الخطوات التالية",accept:"\\b(will|going to|plan|next|from now on|in future|in the future|we'll|i'll|make sure|never again|recommend)\\b",
      reply:"You'll come out of this stronger. Mistakes handled well build trust.",reply_ar:"ستخرج من هذا أقوى. الأخطاء التي نتعامل معها جيداً تبني الثقة.",
      hint:"اذكر خطوة أو خطوتين ستتخذهما لمنع تكرار ذلك.",
-     example:"From now on, we will test for ten times the expected demand.",after:"أحسنت! وصفت، وتأملت، وخططت. هذا ما يفعله القائد في الأزمة."}]}}
+     topic:"\\b(?:test|testing|servers?|demand|app|users?|upgrade|monitor|backup|plan|team|review|launch|capacity|system|fix|check|process|apologi[sz]e|customers?|load|again|recommend)\\b",example:"From now on, we will test for ten times the expected demand.",after:"أحسنت! وصفت، وتأملت، وخططت. هذا ما يفعله القائد في الأزمة."}]}}
  ]},
 
 /* ===================== C1 · EPISODE 5 ===================== */
@@ -440,12 +440,12 @@ c1e5:{id:"c1e5",n:5,section:"adult",lvl:"C1",title:"ما بين السطور",
 
  {t:"build",ctx:"تكتب رداً منصفاً على المقال. ابدأ بجملة تعترف بنقطته ثم تنتقده بتحفّظ.",key:"b",label:"نقد متحفّظ",who:"a",say:"So, what's your verdict on the article?",
   words:["While","the","writer","raises","a","valid","point","he","arguably","overlooks","the","evidence","Despite","overlook"],
-  answer:"While the writer raises a valid point he arguably overlooks the evidence",show:"While the writer raises a valid point, he arguably overlooks the evidence.",
+  answer:"While the writer raises a valid point he arguably overlooks the evidence",alts:['While he raises a valid point the writer arguably overlooks the evidence'],show:"While the writer raises a valid point, he arguably overlooks the evidence.",
   hint:"ابدأ بـ [[While]] للاعتراف، ثم انقد مع [[arguably]] لتخفيف الحكم. [[Despite]] لا يأتي بعدها فاعل وفعل.",
   ok:"[[arguably]] = يمكن القول إن… تجعل النقد قابلاً للنقاش لا حكماً مطلقاً. هذا أسلوب الكتابة الأكاديمية والمهنية."},
 
  {t:"type",ctx:"عمر كتب في ردّه: «الكاتب مخطئ». خفّف الحكم بفعل مساعد مثل may أو might.",key:"w",label:"خفّف الحكم",who:"b",say:"The writer is wrong. Make it less absolute.",
-  good:["the writer may be mistaken","the writer might be mistaken","the writer could be mistaken","the writer may be wrong","the writer might be wrong","the writer could be wrong","the writer may well be mistaken","the writer may well be wrong","the writer might well be wrong","the writer might well be mistaken","the writer is arguably mistaken","the writer is arguably wrong","the writer may be slightly mistaken","the writer may be partly wrong","the writer may be partly mistaken","the writer might be partly wrong","the writer may be somewhat mistaken","the writer may be incorrect","the writer might be incorrect","the writer could be incorrect"],
+  good:["the writer may be mistaken","the writer might be mistaken","the writer could be mistaken","the writer may be wrong","the writer might be wrong","the writer could be wrong","the writer may well be mistaken","the writer may well be wrong","the writer might well be wrong","the writer might well be mistaken","the writer is arguably mistaken","the writer is arguably wrong","the writer may be slightly mistaken","the writer may be partly wrong","the writer may be partly mistaken","the writer might be partly wrong","the writer may be somewhat mistaken","the writer may be incorrect","the writer might be incorrect","the writer could be incorrect","he may be mistaken","he might be mistaken","he could be mistaken","he may be wrong","he might be wrong","he could be wrong","he may well be mistaken","he may well be wrong","the writer could well be wrong","the writer could well be mistaken","the writer may not be right","the writer might not be right","the writer may not be correct","the writer might not be correct","the writer may not be entirely right","the writer might not be entirely right","the writer may not be entirely correct","the writer may not be completely right","the writer might be partly mistaken","the writer could be partly wrong","the writer might be slightly mistaken","the writer might be somewhat mistaken"],
   answer:"The writer may be mistaken.",
   ok:"[[may be mistaken]] أهدأ من [[is wrong]]، و[[mistaken]] أكثر تهذيباً من [[wrong]]. والتحفظ يزيد من إقناع النقد ولا يضعفه.",
   hints:[
@@ -539,13 +539,13 @@ c1e6:{id:"c1e6",n:6,section:"adult",lvl:"C1",title:"الإرشاد",
   err:"ليس هذا. فكّر: لماذا ذكرت الساعة بالتحديد بعد أن قالت «متى شئت»؟"},
 
  {t:"build",ctx:"مايا تريك مقدمة مقالها: طويلة جداً. تقترح بلطف.",key:"b",label:"اقتراح ملطّف",who:"h",say:"What do you think of my introduction?",
-  words:["You","might","want","to","think","about","cutting","the","introduction","must","cut"],
+  words:["You","might","want","to","think","about","cutting","the","introduction","must","cuts"],
   answer:"You might want to think about cutting the introduction",show:"You might want to think about cutting the introduction.",
   hint:"[[You must…]] أمر مباشر. استخدم [[You might want to…]] ثم [[think about]] + فعل بـ -ing.",
   ok:"[[You might want to think about…]] من أكثر صيغ الاقتراح تهذيباً. بعد [[about]] يأتي الفعل بـ -ing: [[cutting]]."},
 
  {t:"type",ctx:"مايا تقول إنها تؤجّل الاتصال بالمؤجّر. انصحها بجملة فيها فعل مركّب بدل [[postpone]].",key:"w",label:"فعل مركّب",who:"h",say:"Rewrite with a phrasal verb: Don't postpone calling the landlord.",
-  good:["don't put off calling the landlord","do not put off calling the landlord","try not to put off calling the landlord","don't put off calling your landlord","do not put off calling your landlord","try not to put off calling your landlord","don't keep putting off calling the landlord","don't keep putting off calling your landlord","dont put off calling the landlord","dont put off calling your landlord","you shouldn't put off calling the landlord","you should not put off calling the landlord"],
+  good:["don't put off calling the landlord","do not put off calling the landlord","try not to put off calling the landlord","don't put off calling your landlord","do not put off calling your landlord","try not to put off calling your landlord","don't keep putting off calling the landlord","don't keep putting off calling your landlord","dont put off calling the landlord","dont put off calling your landlord","you shouldn't put off calling the landlord","you should not put off calling the landlord","you shouldn't put off calling your landlord","you should not put off calling your landlord","you shouldnt put off calling the landlord","stop putting off calling the landlord","stop putting off calling your landlord","don't put off calling him","don't put off calling her","don't keep putting off calling him","please don't put off calling the landlord","please don't put off calling your landlord","maya don't put off calling the landlord","you mustn't put off calling the landlord","you must not put off calling the landlord","don't put off ringing the landlord","don't put off phoning the landlord"],
   answer:"Don't put off calling the landlord.",
   ok:"[[put off + -ing]]: [[Don't put off calling…]]. ويمكن أن تضيف لمسة لطيفة: [[I'll help you practise first.]]",
   hints:[
@@ -570,7 +570,7 @@ c1e6:{id:"c1e6",n:6,section:"adult",lvl:"C1",title:"الإرشاد",
     {id:"support",label:"اعرض دعمك",accept:"\\b(call me|text me|message me|meet up|catch up|help|here for you|any time|anytime|let me know|drop me|get in touch|come to me|bring (it|them) up|sort (it|things) out|i'll|i will|we can|we could)\\b",
      reply:"Thank you. You know, someone must have done this for you once.",reply_ar:"شكراً لك. أتعرف؟ لا بد أن أحداً فعل هذا من أجلك يوماً.",
      hint:"قل لها إنك موجود، وكيف يمكنها أن تتواصل معك.",
-     example:"Call me any time, and we can practise the landlord call together.",after:"أحسنت! اكتملت الدائرة: من كان يحتاج إلى مساعدة صار يساعد غيره."}]}}
+     topic:"\\b(?:call|text|message|meet|catch up|help|here for you|any ?time|let me know|drop me|get in touch|practi[sc]e|together|landlord|come with|go with|support|whenever|come to me|bring (?:it|them) up|sort (?:it|things) out)\\b",example:"Call me any time, and we can practise the landlord call together.",after:"أحسنت! اكتملت الدائرة: من كان يحتاج إلى مساعدة صار يساعد غيره."}]}}
  ]},
 
 /* ===================== C1 · EPISODE 7 ===================== */
@@ -632,12 +632,12 @@ c1e7:{id:"c1e7",n:7,section:"adult",lvl:"C1",title:"المحاضرة",
 
  {t:"build",ctx:"تتدرّب على عبارة انتقال لخطابك غداً، على طريقة لينا.",key:"b",label:"انتقال متقن",who:"c",say:"How would you move from one section to the next?",
   words:["Having","looked","at","why","people","leave","let","us","now","turn","to","what","keeps","them","Looking","turns"],
-  answer:"Having looked at why people leave let us now turn to what keeps them",show:"Having looked at why people leave, let us now turn to what keeps them.",
+  answer:"Having looked at why people leave let us now turn to what keeps them",alts:['Having looked at why people leave let us turn now to what keeps them', 'Having looked at why people leave now let us turn to what keeps them'],show:"Having looked at why people leave, let us now turn to what keeps them.",
   hint:"ابدأ بـ [[Having looked at…]] لتلخيص ما سبق، ثم [[let us now turn to…]] لما يأتي.",
   ok:"[[Having + past participle]] تلخّص القسم السابق في كلمات قليلة، و[[let us now turn to]] تعلن القسم التالي. انتقال رسمي وسلس."},
 
  {t:"type",ctx:"في ملاحظاتك، تريد أن تكتب العبارة التي تقدّم بها لينا خلاصتها. اكتب عبارة انتقال مناسبة للفراغ.",key:"w",label:"عبارة الخلاصة",who:"c",say:"…: people leave because they're lonely, and stay because someone knows their name.",
-  good:["to sum up","in summary","to summarise","to summarize","in conclusion","to conclude","in short","to recap","so to sum up","to sum up then","all in all","in a nutshell","to put it briefly","in sum","to summarise then","to summarize then","to sum it up","summing up","so to recap","so in summary"],
+  good:["to sum up","in summary","to summarise","to summarize","in conclusion","to conclude","in short","to recap","so to sum up","to sum up then","all in all","in a nutshell","to put it briefly","in sum","to summarise then","to summarize then","to sum it up","summing up","so to recap","so in summary","in brief","overall","in essence","to put it simply","put simply","to conclude then","in conclusion then","so to conclude","so in conclusion","so in short"],
   answer:"To sum up",
   ok:"[[To sum up]] و[[In summary]] و[[To recap]] كلها تعلن الخلاصة. في المحاضرات تأتي عادةً قبل الختام بلحظات.",
   hints:[
@@ -716,7 +716,7 @@ c1e8:{id:"c1e8",n:8,section:"adult",lvl:"C1",title:"الخطاب",
 
  {t:"build",ctx:"تصعد إلى المنصة. جملتك الافتتاحية تستخدم التقديم للتأكيد.",key:"b",label:"افتتاحية الخطاب",who:"a",say:"Ladies and gentlemen, please welcome our next speaker.",
   words:["Never","did","I","imagine","that","I","would","one","day","be","standing","here","have","stand"],
-  answer:"Never did I imagine that I would one day be standing here",show:"Never did I imagine that I would one day be standing here.",
+  answer:"Never did I imagine that I would one day be standing here",alts:['Never did I imagine that one day I would be standing here', 'Never did I imagine that I would be standing here one day'],show:"Never did I imagine that I would one day be standing here.",
   hint:"ابدأ بـ [[Never]] ثم الفعل المساعد [[did]] قبل الفاعل [[I]]، ثم [[imagine]].",
   ok:"[[Never did I imagine…]] افتتاحية قوية تشد الانتباه، وأكثر تأثيراً من [[I never imagined…]]."},
 
@@ -725,7 +725,7 @@ c1e8:{id:"c1e8",n:8,section:"adult",lvl:"C1",title:"الخطاب",
   answer:"What cities need is more connection.",
   ok:"[[What cities need is…]] تؤخّر المعلومة الأهم إلى آخر الجملة، حيث يقع التركيز في الخطابة.",
   hints:[
-   ["\\bwhat cities needs?\\b(?!.*\\bis\\b)","تنقصك [[is]] بين الجزأين: [[What cities need is…]]"],
+   ["\\bwhat cities needs?\\b(?!.*\\b(is|are)\\b)","تنقصك [[is]] بين الجزأين: [[What cities need is…]]"],
    ["\\bwhat cities needs\\b","[[cities]] جمع، فالفعل [[need]] بلا s."],
    ["\\bwhat cities need are\\b","بعد جملة [[What…]] يأتي الفعل مفرداً عادةً: [[is]]."],
    ["^cities need","ابدأ بـ [[What]]: [[What cities need is…]]"]],

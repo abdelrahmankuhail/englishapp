@@ -44,8 +44,14 @@ Object.assign(CONTENT.art,{
 
 const TIP_P='صوت [[P]] غير موجود في العربية. ضع يدك أمام فمك: مع [[P]] تشعر بنفخة هواء، ومع [[B]] لا تشعر بها.';
 const TIP_V='صوت [[V]] غير موجود في العربية. ضع أسنانك العليا على شفتك السفلى كما تنطق «ف»، ثم شغّل صوتك حتى تهتز شفتك.';
-const FEEL="\\b(?:i'm|i am)\\s+(?:very\\s+|so\\s+|really\\s+)?(fine|good|great|ok|okay|well|tired|happy|hungry|sad|sleepy|bored|excellent|awesome|amazing)\\b";
-const FROM="\\b(?:i'm|i am)\\s+from\\s+([a-z' ]+)";
+const FEEL="\\b(?:i'm|i am|i feel)\\s+(?:very\\s+|so\\s+|really\\s+|pretty\\s+|quite\\s+|a little\\s+|a bit\\s+)?(not bad|so so|all right|(?:not (?:so |very |too )?)?(?:fine|good|great|ok|okay|well|alright|tired|happy|hungry|sad|sleepy|bored|excellent|awesome|amazing|wonderful|fantastic|excited|nervous|sick|ill|stressed|worried|bad|terrible|exhausted))\\b";
+/* a place name: up to five words, stopping at a word that starts a new clause ("I'm from Egypt. Nice to meet you!") */
+const FROM="\\b(?:i'm|i am)\\s+from\\s+([a-z']+(?: (?!(?:and|but|nice|what|how|i|i'm|it|it's|my|where|thanks|thank|pleased|glad|happy|so|too|in|is|are|you|we|he|she|they|a|an|who|do|can|because|now|also|with|not|near|see|bye|goodbye|have|ok|okay|yes|no|this|that|there|here|please|sorry|great|wow|by|at|on|for|to|like|just|really|very|your|me|then|sir|hi|hello)\\b)[a-z']+){0,4})";
+/* «أنا بخير، شكراً»: the type step compares whole sentences, so every natural variant is listed */
+const FINE=[];
+for(const a of ['fine','good','well','very well','ok','okay','all right','alright'])
+ for(const t of ['thanks','thank you','thanks a lot','thank you very much','thank you so much'])
+  for(const e of ['',' omar',' and you',' how about you',' what about you',' how are you'])FINE.push("i'm "+a+' '+t+e);
 
 Object.assign(CONTENT.eps,{
  l1:{id:'l1',n:1,section:'adult',lvl:'A1',title:'التعرف على سارة وعمر',blurb:'يومك الأول في المدينة: تلتقي سارة، ثم صديقها عمر.',
@@ -70,8 +76,8 @@ Object.assign(CONTENT.eps,{
    {t:'build',ctx:'عمر يريد أن يخبرك من أين هو.',key:'b',label:'ترتيب جملة I’m from',who:'b',say:'رتّب جملة عمر: «أنا من الأردن.»',words:["I'm",'from','Jordan','Egypt','you'],answer:"I'm from Jordan",show:"I'm from Jordan.",
     hint:"ابدأ بـ [[I'm]] أي «أنا»، ثم [[from]] أي «من»، ثم البلد.",ok:"[[I'm]] = أنا، [[from]] = من، ثم اسم البلد."},
    {t:'pair',ctx:'في السوق، تشير سارة إلى شيء وتقول كلمة واحدة.',q:'ماذا قالت سارة؟',key:'s',label:'التمييز بين صوتي P وB',words:[{en:'pear',ar:'كمثرى',art:'pear'},{en:'bear',ar:'دب',art:'bear'}],tip:TIP_P},
-   {t:'type',ctx:'عمر يمد يده ليصافحك.',key:'w',label:'كتابة Nice to meet you',who:'b',say:'اكتب لعمر بالإنجليزية: «تشرفت بمعرفتك.»',good:['nice to meet you','nice to meet you too','pleased to meet you','glad to meet you'],answer:'Nice to meet you.',ok:'تقولها عندما تتعرف على شخص لأول مرة.',
-    hints:[['\\bmeat\\b','قريب جداً! انتبه لتهجئة [[meet]] بحرفي [[e]]. أما [[meat]] فتعني لحماً.'],['^(?!.*\\bto\\b).*nice.*meet','قريب جداً! تنقصك كلمة صغيرة بين [[Nice]] و[[meet]].'],['nice to meet','قريب جداً! من الذي تتشرف بمعرفته؟ أكمل الجملة بكلمة تعني «أنت».']],
+   {t:'type',ctx:'عمر يمد يده ليصافحك.',key:'w',label:'كتابة Nice to meet you',who:'b',say:'اكتب لعمر بالإنجليزية: «تشرفت بمعرفتك.»',good:['nice to meet you','nice to meet you too','pleased to meet you','glad to meet you','nice to meet you omar','nice to meet you too omar','hi omar nice to meet you','hello omar nice to meet you','hi nice to meet you','hello nice to meet you','good to meet you','great to meet you','happy to meet you','lovely to meet you','very nice to meet you','so nice to meet you','pleased to meet you too','glad to meet you too','pleased to meet you omar','glad to meet you omar',"i'm pleased to meet you","i'm glad to meet you","i'm happy to meet you",'its nice to meet you'],answer:'Nice to meet you.',ok:'تقولها عندما تتعرف على شخص لأول مرة.',
+    hints:[['\\bmeat\\b','قريب جداً! انتبه لتهجئة [[meet]] بحرفي [[e]]. أما [[meat]] فتعني لحماً.'],['^(?!.*\\bto\\b).*nice.*meet','قريب جداً! تنقصك كلمة صغيرة بين [[Nice]] و[[meet]].'],['nice to meet(?! you\\b)','قريب جداً! من الذي تتشرف بمعرفته؟ أكمل الجملة بكلمة تعني «أنت».']],
     hint0:'قالها عمر لسارة عندما تعارفا. تبدأ بكلمة [[Nice]] وفيها أربع كلمات.'},
    {t:'speak',ctx:'سارة تريد أن تسمع صوتك.',q:'عرّف بنفسك بصوتك',key:'k',label:'التعريف بنفسك بصوتك',model:"Hi, I'm Sara. I'm from Egypt.",note:'قل اسمك أنت وبلدك بدلاً من سارة ومصر.',
     need:[["\\b(i'm|i am|my name is)\\b","ابدأ بـ [[I'm]] ثم اسمك."],['\\bfrom\\b',"ثم قل [[I'm from]] واسم بلدك."]]},
@@ -79,7 +85,7 @@ Object.assign(CONTENT.eps,{
     bot:{who:'b',start:["Hi! I'm Omar. What's your name?",'مرحباً! أنا عمر. ما اسمك؟'],
      goal:'the learner says their name in a full sentence ("I\'m X" or "My name is X"), then where they are from ("I\'m from X")',
      stages:[
-      {id:'name',label:'قول اسمك في جملة كاملة',accept:"\\b(?:i'm|i am|my name is|my name's)\\s+(?!(?:from|fine|good|great|ok|okay|well|tired|happy|sad|hungry|a|an|not|very|so|here|in|at|the)\\b)([a-z']+)",reply:'Nice to meet you, $1! Where are you from?',reply_ar:'تشرفت بمعرفتك يا $1! من أين أنت؟',hint:'جميل! قلها في جملة كاملة تبدأ بـ [[I’m]] ثم اسمك، كما فعلت مع سارة.',example:"I'm $1."},
+      {id:'name',label:'قول اسمك في جملة كاملة',accept:"\\b(?:i'm called|my name is|my name's|i'm|i am)\\s+(?:(?:mr|mrs|ms|miss|dr)\\s+)?(?!(?:from|fine|good|great|ok|okay|well|tired|happy|sad|hungry|a|an|not|very|so|here|in|at|the|called|pleased|glad|sorry|new|really|just|also|doing|excited|nervous|sleepy|bored|sick|busy|ready)\\b)((?:abu|umm|um|abd|abdul|abdel|bin|ben|bint|al|el) (?!(?:and|from|i|i'm)\\b)[a-z']+|[a-z']+)",reply:'Nice to meet you, $1! Where are you from?',reply_ar:'تشرفت بمعرفتك يا $1! من أين أنت؟',hint:'جميل! قلها في جملة كاملة تبدأ بـ [[I’m]] ثم اسمك، كما فعلت مع سارة.',example:"I'm $1."},
       {id:'country',label:'قول بلدك: I’m from',accept:FROM,reply:"$1? Cool! I'm from Jordan. See you tomorrow at the university!",reply_ar:'$1؟ رائع! أنا من الأردن. أراك غداً في الجامعة!',hint:'قلها كاملة: [[I’m from]] ثم اسم بلدك.',example:"I'm from $1.",react:[["^jordan$","Jordan? Me too! See you tomorrow at the university!","الأردن؟ وأنا أيضاً! أراك غداً في الجامعة!"]]}]}}
   ]},
  l2:{id:'l2',n:2,section:'adult',lvl:'A1',title:'أول يوم في الجامعة',blurb:'عمر متعب، وفي الصف طالبة جديدة من بلد بعيد.',
@@ -106,7 +112,7 @@ Object.assign(CONTENT.eps,{
    {t:'build',ctx:'لينا تلتفت إليك وتقول: Nice to meet you!',key:'b',label:'الرد على Nice to meet you',who:'c',say:'ردّ على لينا: «وأنا أيضاً تشرفت بمعرفتك.»',words:['Nice','to','meet','you','too','from'],answer:'Nice to meet you too',show:'Nice to meet you too.',
     hint:'ابدأ بـ [[Nice]] وأنهِ الجملة بكلمة [[too]] أي «أيضاً».',ok:'[[too]] في آخر الجملة تعني «أيضاً».'},
    {t:'pair',ctx:'الأستاذ يقرأ كلمة مكتوبة على السبورة.',q:'ماذا قال الأستاذ؟',key:'s',label:'التمييز بين صوتي F وV',words:[{en:'fan',ar:'مروحة',art:'fan'},{en:'van',ar:'شاحنة صغيرة',art:'van'}],tip:TIP_V},
-   {t:'type',ctx:'في الاستراحة يسألك عمر: How are you?',key:'w',label:'كتابة I’m fine, thanks',who:'b',say:'اكتب لعمر بالإنجليزية: «أنا بخير، شكراً.»',good:["i'm fine thanks","i am fine thanks","i'm fine thank you","i am fine thank you","i'm fine thanks a lot","i'm good thanks","i am good thanks","i'm good thank you","i am good thank you","i'm well thanks","i am well thanks","i'm well thank you","i am well thank you","i'm very well thank you","i am very well thank you","i am fine thanks a lot"],answer:"I'm fine, thanks.",ok:'جواب مهذب ومثالي لسؤال [[How are you?]]',
+   {t:'type',ctx:'في الاستراحة يسألك عمر: How are you?',key:'w',label:'كتابة I’m fine, thanks',who:'b',say:'اكتب لعمر بالإنجليزية: «أنا بخير، شكراً.»',good:FINE,answer:"I'm fine, thanks.",ok:'جواب مهذب ومثالي لسؤال [[How are you?]]',
     hints:[['^fine thank(s| you)$',"صحيحة في الكلام اليومي! لكن «أنا» هنا تعني [[I'm]]، فاكتب الجملة كاملة."],['\\b(fin|fain|fien|faine|fein)\\b','قريب جداً! انتبه لتهجئة كلمة «بخير»: [[f-i-n-e]].'],['^(?!.*\\bthank).*\\b(fine|good|well)\\b','ممتاز! أضف كلمة «شكراً» بالإنجليزية، وهي تبدأ بـ [[th]].'],["^(?!.*\\b(i'm|i am)\\b).*\\bthank","ابدأ بـ [[I'm]] أي «أنا»."],["^(?!.*\\b(fine|good|well)\\b).*\\b(i'm|i am)\\b",'كلمة «بخير» بالإنجليزية تبدأ بحرف [[f]] وفيها أربعة أحرف.']],
     hint0:"تبدأ بـ [[I'm]]، ثم كلمة تعني «بخير»، ثم «شكراً»."},
    {t:'speak',ctx:'لينا تسألك: How are you today?',q:'قل كيف حالك، ثم اسألها',key:'k',label:'قول حالك بصوتك',model:"I'm great, thanks. And you?",note:'اختر حالك أنت: fine أو happy أو tired.',
@@ -116,9 +122,9 @@ Object.assign(CONTENT.eps,{
      goal:'the learner says how they are in a full sentence ("I\'m fine/great/tired..."), asks you back ("And you?" or "How are you?"), then says where they are from ("I\'m from X")',
      stages:[
       {id:'feel',label:'قول حالك في جملة كاملة',accept:FEEL,reply:"That's great!",reply_ar:'رائع!',
-       react:[['tired|sleepy','Oh, like Omar! You need some rest.','أوه، مثل عمر! تحتاج إلى بعض الراحة.'],['hungry',"Me too! Let's eat after class.",'وأنا أيضاً! لنأكل بعد المحاضرة.'],['sad|bored','Oh no! I hope you feel better.','أوه لا! أتمنى أن تتحسن.']],
+       react:[['^(?:tired|sleepy|exhausted)$','Oh, like Omar! You need some rest.','أوه، مثل عمر! تحتاج إلى بعض الراحة.'],['^hungry$',"Me too! Let's eat after class.",'وأنا أيضاً! لنأكل بعد المحاضرة.'],['^(?:sad|bored|sick|ill|stressed|worried|nervous|bad|terrible|so so|not (?:so |very |too )?(?:fine|good|great|ok|okay|well|alright|happy|excellent|awesome|amazing|wonderful|fantastic|excited))$','Oh no! I hope you feel better.','أوه لا! أتمنى أن تتحسن.']],
        hint:'أجب عن حالك بجملة تبدأ بـ [[I’m]]، مثل [[I’m fine.]]',example:"I'm fine.",after:'دورك الآن: اسأل لينا عن حالها بالإنجليزية.',note:'react to their feeling in one short sentence and do NOT ask any question, because the learner must ask you next'},
-      {id:'ask',label:'السؤال عن حال غيرك: And you?',accept:'\\b(and you|how are you|how about you|what about you|and u|how r u)\\b',reply:"I'm great, thanks! So, where are you from?",reply_ar:'أنا بأفضل حال، شكراً! إذن، من أين أنت؟',hint:'تذكّر كيف سأل عمر لينا في الحوار: كلمتان تبدآن بـ [[And]].',example:'And you?'},
+      {id:'ask',label:'السؤال عن حال غيرك بـ And you',accept:"\\b(and (?:you|u)|(?:how|what) about (?:you|u|yourself)|how (?:are|r) (?:you|u)|how's it going|hows it going|how is it going|how are things|how do you feel|are you (?:ok|okay|fine|good|well|all right|alright))\\b",reply:"I'm great, thanks! So, where are you from?",reply_ar:'أنا بأفضل حال، شكراً! إذن، من أين أنت؟',hint:'تذكّر كيف سأل عمر لينا في الحوار: كلمتان تبدآن بـ [[And]].',example:'And you?'},
       {id:'from',label:'قول بلدك: I’m from',accept:FROM,reply:"$1? Wow! I'm from Canada. See you later!",reply_ar:'$1؟ واو! أنا من كندا. أراك لاحقاً!',hint:'قلها كاملة: [[I’m from]] ثم اسم بلدك.',example:"I'm from $1."}]}}
   ]}
 });

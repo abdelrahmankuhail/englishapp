@@ -122,6 +122,8 @@ A.grapes=function(){
   return S('<path d="M50 26 L54 12" stroke="#8C5A3C" stroke-width="4" stroke-linecap="round"/>'+
   '<ellipse cx="66" cy="16" rx="12" ry="6" transform="rotate(-15 66 16)" fill="#81B29A"/>'+out);
 };
+// flat blue bird kept as SVG: the 3D 'bird' icon is pink, and the k3 build step says "a blue bird"
+A['k3:bluebird']=A.bird;
 Object.assign(C.art,A);
 
 Object.assign(C.cast,{
@@ -207,7 +209,7 @@ k3:{id:'k3',n:3,section:'kids',lvl:'A1',title:'الحيوانات',blurb:'قطة
    hint:'[[Cow]] يعني بقرة.',ok:'البقرة تقول: [[moo]] وتعطينا الحليب!'},
   {t:'match',ctx:'لنراجع الحيوانات!',q:'اسمع الكلمة، ثم صِلها بصورتها',key:'m',label:'طابق',
    pairs:[['Cat','قطة','cat'],['Dog','كلب','dog'],['Bird','طائر','bird'],['Fish','سمكة','fish']],ok:'تعرف الآن خمسة حيوانات!'},
-  {t:'build',ctx:'منى ترى طائراً جميلاً.',key:'b',label:'رتّب الكلمات',who:'m',say:'طائر أزرق',art:'bird',
+  {t:'build',ctx:'منى ترى طائراً جميلاً.',key:'b',label:'رتّب الكلمات',who:'m',say:'طائر أزرق',art:'k3:bluebird',
    words:['a','blue','bird','fish'],answer:'a blue bird',show:'A blue bird.',
    hint:'اللون أولاً: [[blue]] ثم [[bird]].',ok:'تذكّر من حلقة الألوان: اللون قبل الشيء!'},
   {t:'speak',ctx:'القطة تنتظر أن تناديها.',q:'نادِ القطة بالإنجليزية.',key:'k',label:'تكلّم',model:'Cat',
@@ -217,7 +219,7 @@ k3:{id:'k3',n:3,section:'kids',lvl:'A1',title:'الحيوانات',blurb:'قطة
 k4:{id:'k4',n:4,section:'kids',lvl:'A1',title:'الفواكه',blurb:'تفاحة وموزة وفراولة وعنب!',
  hero:{left:'k',right:'m',lm:'smile',rm:'smile',b1:'I like apples!',b2:'I like bananas!',label:'زيد ومنى يحملان الفواكه'},
  skills:[['أن تعرف أسماء الفواكه','Apple, banana'],['أن تختار الفاكهة حين تسمع اسمها','Grapes'],['أن تصف فاكهة بلونها','A yellow banana']],
- tease:'أحسنت! حلقات جديدة قادمة قريباً.',
+ tease:'في الحلقة القادمة نتعرّف إلى أجزاء الجسم!',
  steps:[
   {t:'guess',ctx:'زيد يفتح سلة الفواكه.',q:'ماذا قال زيد؟',who:'k',mood:'smile',en:'An apple!',
    opts:['تفاحة','موزة','فراولة'],a:0,hint:'تذكّر: [[a red apple]].',ok:'نقول [[an apple]] لأن الكلمة تبدأ بصوت «آ».'},

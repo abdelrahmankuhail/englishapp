@@ -12,19 +12,36 @@ const T=[ // [episode, stage id, text, expect correct?, expect extra stages chai
  ['l6','time','At nine o\'clock.',true],['l8','go','I take the bus.',true],
  ['a2e1','where','I went to the beach.',true],
  ['b1e3','sorry','Sorry.',false],['b1e3','sorry',"I'm really sorry about the mistake, Noor.",true],
- ['c1e6','reassure','Of course.',false],['c1e6','reassure','Of course. When I first arrived, I felt the same.',true],
+ ['c1e6','reassure','Of course.',false],['c1e6','reassure','Of course. When I first arrived, I felt the same.',true], // review 2026-12: place names, meaning-right/target-form, off-question guard, contractions
+ ['l1','country',"I'm from New York",true],['l1','country',"I'm from Great Britain",true],['l1','country',"I'm from new",false],['l1','country',"I'm Egyptian",false],
+ ['l1','country',"I'm from Egypt. Nice to meet you too!",true],['l1','country','im from egypt',true],['l1','country',"I'M FROM EGYPT!",true],['l1','name',"I'm called Ahmed",true],
+ ['l2','feel',"I'm not bad",true],['l4','job',"He's retired",true],['l4','job',"He's doctor",false],['l4','job',"She's an English teacher.",true],
+ ['l8','up','I get up at seven.',true],['l8','up','seven',true],['l8','up','I have two brothers.',false],
+ ['b1e6','lanterns',"They're made by local schoolchildren.",true],
+ ['c1e3','future','What I want to do next is eat a very big pizza with my brother.',false],['c1e3','future','What we want to do next is train fifty new volunteers.',true],
+];
+const TS=[ // [episode, text, accepted?] for the episode's first type step
+ ['l1','Nice to meet you',true],["l1","It's nice to meet you.",true],['l1','Pleased to meet you!',true],['l1','NICE TO MEET YOU',true],['l1','its nice to meet you',true],['l1','Nice to meet you, Omar.',true],
+ ['l1','nice to meet u',false],['l1','Nice to see you',false],
+ ['l2',"I'm fine, thanks. And you?",true],['l2',"I'm good, thanks. How about you?",true],['l2','im fine thanks',true],['l2','Fine, thanks',false],
+ ['l8','I go to university by bus every day',true],['l8','I go by the bus',false],
 ];
 const TY=[['nice to meet you',"It's nice to meet you.",true],['nice to meet you',"It is nice to meet you too!",true],['nice to meet you','Nice meeting you',true],['nice to meet you','Nice to see you',false],
  ['fine',"I am good, thank you",true],['fine',"I'm doing well, thanks.",true],['fine',"I'm fine",false]];
 (async()=>{const b=await chromium.launch();const p=await b.newPage();
  await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForFunction(()=>window.__T);
- const res=await p.evaluate(({T,TY})=>{const E=CONTENT.eps,out=[];
+ const res=await p.evaluate(({T,TY,TS})=>{const E=CONTENT.eps,out=[];
   const chat=id=>{const e=E[id];for(const s of e.steps)if(s.t==='chat')return[e,s.bot]};
   for(const [ep,sid,text,ok,more] of T){const [e,bot]=chat(ep);const k=bot.stages.findIndex(x=>x.id===sid);const r=__T.scripted(bot,bot.stages[k],text,0,e.lvl);
    const ch=r.correct&&r.at&&/^A[12]$/.test(e.lvl)?__T.chain(bot,k+1,text,r.at[1]).length:0;
    const pass=r.correct===ok&&(more==null||ch===more);out.push({pass,ep,sid,text,got:r.correct,ch,reply:r.reply,hint:r.hint_ar})}
   const l1=E.l1.steps.find(s=>s.t==='type'&&/Nice/.test(s.label)),l2=E.l2.steps.find(s=>s.t==='type'&&/fine/.test(s.label))||E.l1.steps.find(s=>s.t==='type'&&/fine/.test(s.label));
   for(const [w,text,ok] of TY){const s=w==='fine'?l2:l1;const got=s.good.map(__T.canon).includes(__T.canon(text));out.push({pass:got===ok,ep:'type',sid:w,text,got})}
-  return out},{T,TY});
+  for(const [ep,text,ok] of TS){const s=E[ep].steps.find(x=>x.t==='type');const got=s.good.map(__T.canonT).includes(__T.canonT(text));out.push({pass:got===ok,ep,sid:'type',text,got})}
+  // class: every type step accepts its own answer typed without apostrophes, in capitals, and without punctuation
+  let n=0,bad=[];for(const e of Object.values(E))e.steps.forEach((s,i)=>{if(s.t!=='type')return;n++;const G=s.good.map(__T.canonT);
+   for(const v of [s.answer.replace(/'/g,''),s.answer.toUpperCase(),s.answer.toLowerCase().replace(/[.,!?]/g,'')])if(!G.includes(__T.canonT(v)))bad.push(e.id+':'+i+' '+v)});
+  out.push({pass:!bad.length,ep:'class',sid:n+' type steps × 3 surface forms',text:bad.join(' ; '),got:!bad.length});
+  return out},{T,TY,TS});
  let f=0;for(const r of res){if(!r.pass)f++;console.log((r.pass?'PASS':'FAIL'),r.ep,r.sid,JSON.stringify(r.text),'→',r.got,r.ch!=null?'chain '+r.ch:'',r.pass?'':(r.reply||'')+' | '+(r.hint||''))}
  console.log(`\n${res.length-f}/${res.length} passed`);await b.close();process.exit(f?1:0)})();

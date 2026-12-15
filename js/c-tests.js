@@ -235,7 +235,7 @@ CONTENT.tests.sets=[
 
     {lvl:'B1',skill:'reading',passage:R2,stem:'What is the main idea of the text?',
      opts:['Coffee is bad for you at any time of day.','Drinking coffee late can affect your sleep.','Herbal tea helps you lose weight.','Scientists drink too much coffee.'],a:1,
-     why:'النص كله يدور حول تأثير القهوة المتأخرة في النوم. أما الخيار الأول فمبالغة لم يذكرها النص.'},
+     why:'النص كله يدور حول تأثير القهوة المتأخرة في النوم. أما [[Coffee is bad for you at any time of day]] فمبالغة لم يذكرها النص.'},
     {lvl:'B1',skill:'reading',passage:R2,stem:'According to the text, what may happen if you drink coffee late in the day?',
      opts:['You will fall asleep faster.','You will feel hungry at night.','Your sleep may be lighter.','You will sleep for many hours.'],a:2,
      why:'يقول النص [[your sleep may be lighter and you may wake up more often]]، أي قد يصبح نومك أخف.'},

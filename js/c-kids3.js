@@ -295,6 +295,8 @@ var A={
   '<path d="M50 26 Q38 56 50 90" fill="none" stroke="#1C2430" stroke-width="2.5" opacity="0.18"/>'+
   '<ellipse cx="34" cy="46" rx="6" ry="10" fill="#FFFFFF" opacity="0.35"/>');}
 };
+// TV drawing kept as SVG: the 3D 'k12:watch' icon is a wristwatch, but the pair teaches the verb watch (يشاهد)
+A['k12:tv']=A['k12:watch'];
 Object.assign(C.art,A);
 Object.assign(C.eps,{
 k9:{id:'k9',n:9,section:'kids',lvl:'A2',title:'الطعام والوجبات',blurb:'الفطور والغداء والعشاء… ماذا تحب أن تأكل؟',
@@ -422,7 +424,7 @@ k12:{id:'k12',n:12,section:'kids',lvl:'A2',title:'يومي',blurb:'أستيقظ�
    opts:[{label:'[[She brushes her teeth.]]'},{label:'[[She brush her teeth.]]'},{label:'[[She brushs her teeth.]]'}],a:0,
    hint:'الفعل [[brush]] ينتهي بـ [[sh]]، لذلك نضيف [[es]].',ok:'[[brush]] ← [[brushes]]، و[[watch]] ← [[watches]]، و[[go]] ← [[goes]].'},
   {t:'pair',ctx:'زيد في المساء بعد المدرسة.',q:'استمع جيداً. أيّ كلمة سمعت؟',key:'s',label:'استمع وميّز',
-   words:[{en:'wash',ar:'يغسل',art:'k12:wash'},{en:'watch',ar:'يشاهد',art:'k12:watch'}],
+   words:[{en:'wash',ar:'يغسل',art:'k12:wash'},{en:'watch',ar:'يشاهد',art:'k12:tv'}],
    tip:'[[wash]] تنتهي بـ «ش» فقط. و[[watch]] تنتهي بـ «تْش»: يلمس اللسان أعلى الفم أولاً ثم «ش».'},
   {t:'match',ctx:'لنرتّب يوم زيد!',q:'اسمع الكلمة، ثم صِلها بصورتها',key:'m',label:'طابق',
    pairs:[['Get up','يستيقظ','k12:getup'],['Brush teeth','ينظّف أسنانه','k12:teeth'],['Have breakfast','يتناول الفطور','l8:breakfast'],['Go to bed','يذهب إلى النوم','l8:bed']],ok:'أحسنت! هذا يوم كامل بالإنجليزية.'},

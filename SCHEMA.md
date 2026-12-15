@@ -41,10 +41,12 @@ l3:{id:'l3',n:3,section:'adult'|'kids',title:'…',blurb:'one line',
 - pick: `{t:'pick',ctx,q,key:'p',label,who,en,opts:[{art,label}] (2–4; label Arabic),a:0,hint,ok, listen:false}` — `listen:true` hides the English text (audio only; for kids).
 - dialog: `{t:'dialog',ctx,q,key:'d',label,lines:[{who,en,ar}×4–6],opts:[{art?,label}×3],a:0,hint,ok,err}`
 - build: `{t:'build',ctx,key:'b',label,who,say,words:[answer words + 1–2 distractors],answer:'words joined by single spaces, no final punctuation',show:'Display form.',hint,ok}`
+  - optional `alts:['other correct word order', …]`: every word must come from `words`; add one whenever another order is also correct English (e.g. `and`-lists, adverb position).
 - pair: minimal pair listening. `{t:'pair',ctx,q,key:'s',label,words:[{en,ar,art},{en,ar,art}],tip}`
 - type: `{t:'type',ctx,key:'w',label,who,say,good:[normalised],answer:'Display.',ok,hints:[['regex source tested on normalised input','Arabic hint']…],hint0:'fallback Arabic hint'}` (first matching hint wins; Arabic input is handled by the engine)
 - speak: `{t:'speak',ctx,q,key:'k',label,model:'English model',note,need:[['regex source','Arabic hint if missing']]}`
 - chat: final free conversation. `{t:'chat',ctx,q,sub,bot:{who,goal:'English, what learner must do',stages:[{id,label:'Arabic',accept:'regex source on normalised text; may capture group 1',reply:'English reply; $1 = captured text capitalised',reply_ar,hint:'Arabic hint for first miss (no answer)',example:'full correct sentence; may use $1',after:'optional Arabic coach note shown after success'}…]}}` — 2–3 stages; start line: bot.start:['English','Arabic'].
+  - optional per-stage `topic:'regex source'`: when `accept` matches but `topic` does not, the local grader answers "That's a good sentence, but it doesn't answer my question." Use it on stages whose `accept` is a bare structure (e.g. any `what … is` cleft) so an off-question sentence is not accepted. Keep it wide: it must match every reasonable on-topic answer.
 `a` is always the index of the correct option in opts (the engine shuffles). `key` must be unique within an episode (use m,p,d,b,s,w,k, or p2,m2…).
 
 ## Levels and seasons (added for A2–C1)

@@ -274,7 +274,7 @@ k7:{id:'k7',n:7,section:'kids',lvl:'A1',title:'بيتي',blurb:'المطبخ و�
 k8:{id:'k8',n:8,section:'kids',lvl:'A1',title:'أستطيع!',blurb:'أركض وأقفز وأسبح وأغنّي!',
  hero:{left:'k',right:'m',lm:'wave',rm:'smile',b1:'I can jump!',b2:'Can you swim?',label:'زيد يقفز ومنى تسأله'},
  skills:[['أن تعرف أفعال الحركة','Run, jump, swim, sing'],['أن تقول ما تستطيع','I can jump!'],['أن تجيب عن سؤال','Can you swim? Yes, I can!']],
- tease:'أحسنت! مغامرات جديدة قادمة قريباً.',
+ tease:'في المغامرة القادمة: الفطور والغداء والعشاء… ماذا تحب أن تأكل؟',
  steps:[
   {t:'pick',ctx:'زيد في الملعب.',q:'استمع، ثم اختر الصورة.',key:'p',label:'استمع واختر',who:'k',en:'Run',
    opts:[{art:'k8:run',label:'يركض'},{art:'k8:jump',label:'يقفز'},{art:'k8:swim',label:'يسبح'}],a:0,listen:true,
