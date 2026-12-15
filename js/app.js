@@ -1202,7 +1202,16 @@ Q.item=()=>{
   else{breakCombo();feedback('err',pickOne(OOPS),`الصحيح: ${E(esc(it.opts[it.a]))}<br>${fmt(it.why)}`,{next:Q.next})}
  };
 };
-Q.next=()=>{st.i++;ui={};if(st.i>=st.steps.length){Q.finish();return}render();view.focus({preventScroll:true})};
+/* placement early stop: once the finished levels settle the result (same rule as Q.finish), skip the rest */
+function plSettled(){const q=st.quiz,done=st.steps.slice(0,st.i);
+ const ok=LV.map(([l])=>{if(st.steps.slice(st.i).some(x=>x.lvl===l))return undefined;const its=done.map((x,k)=>[x,q.ans[k]]).filter(([x])=>x.lvl===l);return !!(its.length&&its.filter(([,a])=>a).length/its.length>=.6)});
+ let skip=0;for(let i=0;i<ok.length;i++){if(ok[i]===undefined)return false;if(ok[i])continue;
+  if(!skip&&i+2<ok.length&&ok[i+1]!==false&&ok[i+2]!==false){if(ok[i+1]===undefined||ok[i+2]===undefined)return false;skip=1;continue}
+  return true}
+ return false}
+Q.next=()=>{st.i++;ui={};
+ if(st.quiz.id==='placement'&&st.i<st.steps.length&&st.steps[st.i].lvl!==st.steps[st.i-1].lvl&&plSettled()){st.quiz.early=st.steps.length-st.i;st.steps=st.steps.slice(0,st.i)}
+ if(st.i>=st.steps.length){Q.finish();return}render();view.focus({preventScroll:true})};
 Q.finish=()=>{
  const q=st.quiz,n=q.ans.filter(Boolean).length,pct=Math.round(n/st.steps.length*100);
  if(q.id==='placement'){
@@ -1230,7 +1239,7 @@ Q.done=()=>{
   :`<div class="box"><h3>لم تصل إلى 70% بعد</h3><p class="sub">راجع حلقات الموسم، خاصة المهارة الأضعف أدناه، ثم أعد الاختبار متى شئت. لا حدّ لعدد المحاولات.</p></div>`;
  view.innerHTML=`<div class="win"><div class="tro">${IC.trophy}</div><span class="k">${esc(q.title)}</span>
  <h1>${q.id==='placement'?`مستواك المقدَّر: ${q.lvl==='pre'?'دون A1':q.lvl}`:`${q.pct}%`}</h1><p class="sub">أجبت صحيحاً عن ${q.n} من ${st.steps.length}.</p></div>${endMsg}
- ${q.id==='placement'?`<div class="lvls">${LV.map(([l,a])=>`<div class="${q.lvl===l?'on':''}">${l}<small>${a}</small></div>`).join('')}</div><p class="note">${advice} هذا تقدير أولي من ${st.steps.length} سؤالاً، وليس شهادة رسمية.</p>`:''}
+ ${q.id==='placement'?`<div class="lvls">${LV.map(([l,a])=>`<div class="${q.lvl===l?'on':''}">${l}<small>${a}</small></div>`).join('')}</div><p class="note">${advice} هذا تقدير أولي من ${st.steps.length} سؤالاً، وليس شهادة رسمية.${q.early?' أنهينا الاختبار مبكراً لأن مستواك اتضح، فلا داعي لأسئلة أصعب منه.':''}</p>`:''}
  ${q.id==='placement'?plRev(q):''}<div class="box"><h3>حسب المهارة</h3>${Object.entries(bySkill).map(([s,[c,t]])=>`<div class="kv"><span>${skN[s]||s}</span><b dir="ltr">${c} / ${t}</b></div><div class="meter"><i style="width:${c/t*100}%"></i></div>`).join('')}</div>`;
  const startStory=q.id==='placement'||(q.end&&q.pass);
  setGo(q.end?(q.pass&&nxL&&listOf('adult',nxL).length?`ابدأ ${SEASON[nxL][0]}`:'العودة إلى القصة'):startStory?'ابدأ القصة':'العودة إلى الاختبارات');
