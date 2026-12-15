@@ -1166,12 +1166,13 @@ R.done=()=>{
 };
 
 /* ---------- tests ---------- */
-const PLN={grammar:2,vocab:2,reading:1,listening:1};
+/* placement: levels go easy→hard; inside a level the lighter skills come first (vocab→grammar→listening→reading). A1 has no reading passage. */
+const PLN={vocab:2,grammar:2,listening:1,reading:1},PLN_A1={vocab:3,grammar:2,listening:1,reading:0},PLO=['vocab','grammar','listening','reading'];
 function plDraw(){const all=[...C.tests.placement.items,...(C.tests.placementBank||[])],out=[];
- for(const [l] of LV){const pool=all.filter(x=>x.lvl===l),pick=[];
-  for(const [sk,n] of Object.entries(PLN))pick.push(...shuffle(pool.filter(x=>x.skill===sk)).slice(0,n));
-  if(pick.length<6)pick.push(...shuffle(pool.filter(x=>!pick.includes(x))).slice(0,6-pick.length));
-  out.push(...shuffle(pick))}
+ for(const [l] of LV){const pool=all.filter(x=>x.lvl===l),pick=[],plan=l==='A1'?PLN_A1:PLN;
+  for(const [sk,n] of Object.entries(plan))pick.push(...shuffle(pool.filter(x=>x.skill===sk)).slice(0,n));
+  if(pick.length<6)pick.push(...shuffle(pool.filter(x=>!pick.includes(x)&&(l!=='A1'||x.skill!=='reading'))).slice(0,6-pick.length));
+  out.push(...pick.sort((a,b)=>PLO.indexOf(a.skill)-PLO.indexOf(b.skill)))}
  return out}
 function startQuiz(id){
  const gL=GR.find(x=>x.id===id);
