@@ -109,6 +109,7 @@ try{
   P.passed=obj(o.passed)?o.passed:{};P.open=obj(o.open)?o.open:{};P.season=['A1','A2','B1','B2','C1'].includes(o.season)?o.season:'';P.goal=[1,2,3].includes(+o.goal)?+o.goal:+o.goal===50?2:1;
   P.hist=Array.isArray(o.hist)?o.hist.filter(d=>typeof d==='string'&&D.test(d)).slice(-60):[];
   P.gram={};if(obj(o.gram))for(const [k,v] of Object.entries(o.gram))if(/^g-[a-c][12]-\d\d$/.test(k)&&Number.isInteger(v)&&v>=0&&v<=8)P.gram[k]=v;
+  {const dk=Object.keys(P.done).some(k=>(EPS[k]||{}).section==='kids'),da=Object.keys(P.done).some(k=>EPS[k]&&EPS[k].section!=='kids');P.aud=o.aud==='kids'||(o.aud!=='adult'&&dk&&!da&&!P.level)?'kids':'adult'}P.wel=!!o.wel||P.xp>0||!!P.level||Object.keys(P.done).length>0||Object.keys(P.tests).length>0;
   P.sk=SK0();if(obj(o.sk))for(const k of Object.keys(P.sk))if(Array.isArray(o.sk[k]))P.sk[k]=o.sk[k].filter(x=>x===0||x===1).slice(-20);
   if(!P.hist.length&&P.last)for(let i=0;i<Math.min(P.streak||1,30);i++)P.hist.unshift(dShift(P.last,-i));
  }
@@ -319,13 +320,15 @@ function nextStep(){st.i++;ui={};if(st.i>=st.steps.length){finish();return}rende
 /* ---------- routing ---------- */
 const NVI=n=>`<img class="nvi" src="img/${n}.webp" alt="" aria-hidden="true" draggable="false">`;
 const TABS=[['story','القصة',NVI('i-book')],['grammar','القواعد',NVI('i-abc')],['kids','الأطفال',NVI('zuzu-wave')],['tests','الاختبارات',NVI('i-test')],['review','المراجعة',NVI('i-review')],['me','تقدّمي',NVI('i-target')]];
+const navTabs=()=>P.aud==='kids'?['kids','review','me']:['story','grammar','tests','review','me'],homeTab=()=>P.aud==='kids'?'kids':'story';
 function drawNav(){
- const due=dueItems().length;
- nav.innerHTML=TABS.map(([id,l,ic])=>`<button type="button" data-tab="${id}"${st.tab===id?' aria-current="page"':''}><span class="${id==='review'&&due?'dot':''}">${ic}</span>${l}${id==='review'&&due?`<span class="sr">، ${due} للمراجعة</span>`:''}</button>`).join('');
+ if(st.tab==='kids'&&P.aud!=='kids'){P.aud='kids';save()}else if(P.aud==='kids'&&['story','grammar','tests'].includes(st.tab)){P.aud='adult';save()}
+ const due=dueItems().length,nt=navTabs();
+ nav.innerHTML=TABS.filter(x=>nt.includes(x[0])).map(([id,l,ic])=>`<button type="button" data-tab="${id}"${st.tab===id?' aria-current="page"':''}><span class="${id==='review'&&due?'dot':''}">${ic}</span>${l}${id==='review'&&due?`<span class="sr">، ${due} للمراجعة</span>`:''}</button>`).join('');
  nav.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));
 }
 function openTab(t,push=true){
- if(!TABS.some(x=>x[0]===t))t='story';
+ if(!TABS.some(x=>x[0]===t))t=homeTab();
  try{speechSynthesis.cancel()}catch(e){}talk(0);
  st.view='tab';st.tab=t;st.mode='';st.ret=null;ui={};
  if(push&&location.hash!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}
@@ -340,12 +343,13 @@ function render(){
  document.body.classList.toggle('kids',st.mode==='kids'||(v==='tab'&&st.tab==='kids'));
  view.scrollTop=0;
  if(v==='tab'){drawNav();T[st.tab]();return}
- if(v==='lesson'){if(!curS()){openTab(st.tab||'story');return}progress();const s=curS();(R[s.t]||R.missing)(s,curL());return}
+ if(v==='lesson'){if(!curS()){openTab(st.tab||homeTab());return}progress();const s=curS();(R[s.t]||R.missing)(s,curL());return}
  if(v==='quiz'){Q.item();return}
  if(v==='done'){R.done();return}
  if(v==='qdone'){Q.done();return}
  if(v==='gram'){G.show();return}
- openTab('story');
+ if(v==='welcome'){W.show();return}
+ openTab(homeTab());
 }
 function startLesson(id){
  const ep=EPS[id];if(!ep)return;
@@ -436,9 +440,8 @@ function ringH(p){const r=26,c=+(2*Math.PI*r).toFixed(2);return `<svg class="rin
 function weekH(){const t=today(),H=new Set(P.hist);return `<ol class="week" aria-label="نشاطك في آخر 7 أيام">${[-6,-5,-4,-3,-2,-1,0].map(n=>{const d=dShift(t,n),[y,m,dd]=d.split('-').map(Number),on=H.has(d);return `<li class="${on?'on':''}${n===0?' now':''}"><small>${WD.format(new Date(y,m-1,dd))}</small><i role="img" aria-label="${on?'تعلّمت':'لم تتعلم'}">${on?IC.check:''}</i></li>`}).join('')}</ol>`}
 function goalH(){const dx=dayN(),p=Math.min(100,Math.round(dx/P.goal*100)),k=liveStreak();
  return `<section class="goal"><div class="gr">${ringH(p)}<b dir="ltr">${p}%</b></div><div class="gt"><h3>${dx>=P.goal?'حققت هدف اليوم!':'هدف اليوم'}</h3><p class="sub">${dx} من ${lesW(P.goal)}${k?` · ${IC.flame}${k} ${dayW(k)} متتالية`:''}</p></div>${weekH()}</section>`}
-function quickH(){const due=dueItems().length,K=listOf('kids'),dK=K.filter(l=>P.done[l.id]).length,lv=curSeason(),lt=levelTest(lv);
- const c=[['review','lav',I3('review'),'المراجعة',due?qn(due)+' اليوم':'لا شيء مستحق اليوم'],['kids','mint',zuzu('wave'),'الأطفال',`${dK} من ${K.length} مغامرة`],['tests','rose',I3('test'),'الاختبارات',lt&&P.passed[lv]?`نجحت في ${lv}`:P.level?`اختبار نهاية ${lv}`:'حدّد مستواك'],['me','sky',I3('target'),'تقدّمي',`${mastered()} نقطة متقنة`]];
- return `<div class="quick">${c.map(([t,cl,ic,a,b])=>`<button type="button" class="qc ${cl}" data-q="${t}"><span class="qi">${ic}</span><b>${a}</b><small>${b}</small></button>`).join('')}</div>`}
+function goalMini(){const dx=dayN(),p=Math.min(100,Math.round(dx/P.goal*100)),k=liveStreak(),t=today(),H=new Set(P.hist);
+ return `<button type="button" class="gmini" data-q="me"><span class="gr">${ringH(p)}<b dir="ltr">${p}%</b></span><span class="gt"><b>${dx>=P.goal?'حققت هدف اليوم!':'هدف اليوم'}</b><small>${dx} من ${lesW(P.goal)}${k?` · ${k} ${dayW(k)} متتالية`:''}</small></span><span class="wk" aria-hidden="true">${[-6,-5,-4,-3,-2,-1,0].map(n=>`<i class="${H.has(dShift(t,n))?'on':''}${n===0?' now':''}"></i>`).join('')}</span><span class="sr">، افتح تقدّمي</span></button>`}
 const OFF=[0,-62,-84,-62,0,62,84,62],NH=144;
 function pathH(sec,lv,force){
  const L=listOf(sec,lv),next=force!==undefined?force:L.find(l=>!P.done[l.id])||L[0],word=sec==='kids'?'المغامرة':'الحلقة';
@@ -457,18 +460,20 @@ T.story=()=>{
  const tabs=`<div class="seasons" role="tablist" aria-label="المواسم">${ss.map(l=>`<button type="button" role="tab" data-s="${l}" aria-selected="${l===lv}"${unlocked(l)?'':' class="locked"'}><b dir="ltr">${l}</b><small>${unlocked(l)?esc(SEASON[l][2]):IC.lock}</small></button>`).join('')}</div>`;
  const endBox=lt?`<div class="box endt"><h3>${IC.test.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px"')} اختبار نهاية المستوى ${E(lv)}</h3><p class="sub">${P.passed[lv]?`نجحت فيه (${P.tests[lt.id]}%).${nxt?' '+esc(SEASON[nxt][0])+' مفتوح لك.':''}`:`${lt.items.length} سؤالاً. النجاح بنسبة 70% يفتح ${nxt?esc(SEASON[nxt][0]):'شهادة إتمام المسار'}.${doneN<all.length?` يُفضَّل أن تنهي حلقات الموسم أولاً (${doneN} من ${all.length}).`:''}`}</p><button class="btn${P.passed[lv]?' ghost':''}" type="button" id="toEnd">${P.passed[lv]?'أعد الاختبار':'ابدأ الاختبار'}</button></div>`:'';
  const lockBox=nxt&&!unlocked(nxt)?`<div class="ep lock" aria-disabled="true"><span class="etx"><span class="k lk">${IC.lock}${esc(SEASON[nxt][0])} · ${E(nxt)}</span><span class="et">${esc(SEASON[nxt][1])}</span><span class="ee">يُفتح عند نجاحك في اختبار نهاية ${E(lv)}، أو باختبار تحديد المستوى.</span></span></div>`:'';
- const hr=new Date().getHours();
+ const newS=lv!=='A1'&&!doneN,K=listOf('kids'),dK=K.filter(l=>P.done[l.id]).length,began=Object.keys(P.done).length>0||P.xp>0;
+ const hT=newS?esc(SN[1]):doneN===all.length?`أنهيت حلقات ${esc(SN[0])}`:`الحلقة ${next.n}: ${esc(next.title)}`;
+ const hS=newS?esc(SN[3]||''):doneN===all.length?(P.passed[lv]?(nxt&&unlocked(nxt)?`${esc(SEASON[nxt][0])} مفتوح لك.`:'أتممت هذا المستوى.'):'اختبار نهاية المستوى بانتظارك.'):fresh?'قصتك تبدأ هنا: موقف جديد مع سارة وعمر في كل حلقة.':`أنجزت ${doneN} من ${all.length} في ${esc(SN[0])}.`;
  view.innerHTML=`<div class="top">${chipsH()}<span class="tbtn">${thmH()}${sndH()}</span></div>
- <div class="hello"><span class="k">${hr<5||hr>=17?'مساء الخير':'صباح الخير'}</span><h1>${fresh?'أهلاً بك في رحلتك':'تابع رحلتك'}</h1></div>
+ <h1 class="sr">القصة</h1>
  ${ss.length>1?tabs:''}
- <section class="nowc"><div class="hero">${hero(next)}</div>
- <div class="season"><span class="k">${esc(SN[0])} · ${esc(SN[1])} · ${E(lv)}</span><h2 class="st">${lv!=='A1'&&!all.some(e=>P.done[e.id])?esc(SN[1]):fresh?'قصتك تبدأ هنا':'تابع القصة'}</h2><p class="sub">${lv!=='A1'&&!all.some(e=>P.done[e.id])?esc(SN[3]||''):fresh?'تتعلم الإنجليزية وأنت تعيش قصة: في كل حلقة موقف جديد مع سارة وعمر، وما تتعلمه اليوم تحتاجه في الحلقة التالية. القصة تكبر معك من المستوى A1 حتى C1.':doneN===all.length?`أنهيت حلقات ${esc(SN[0])}. ${P.passed[lv]?'':'اختبار نهاية المستوى بانتظارك.'}`:`الحلقة ${next.n}: ${esc(next.title)} بانتظارك.`}</p></div></section>
- ${goalH()}
- ${quickH()}
-
+ <section class="nowc cmp"><div class="hero">${hero(next)}</div>
+ <div class="season"><span class="k">${esc(SN[0])} · ${esc(SN[1])} · ${E(lv)}</span><h2 class="st">${hT}</h2><p class="sub">${hS}</p>${doneN&&doneN<all.length?`<div class="meter" role="img" aria-label="${doneN} من ${all.length}"><i style="width:${doneN/all.length*100}%"></i></div>`:''}</div></section>
+ ${began?goalMini():''}
+ ${due?`<button type="button" class="rvb" data-q="review"><span class="qi">${I3('review')}</span><span class="gt"><b>المراجعة</b><small>${qn(due)} للمراجعة اليوم</small></span></button>`:''}
  ${!P.level&&fresh?`<p class="note">تعرف بعض الإنجليزية؟ <button class="lnk" type="button" id="toPl" style="padding:6px 2px;min-height:0;position:relative">حدّد مستواك أولاً</button></p>`:''}
  <h2 class="sec">حلقات الموسم</h2>${html}
  ${endBox}${lockBox}
+ ${K.length?`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 10 سنوات</span><span class="ee">${dK} من ${K.length} مغامرة</span></span></button>`:''}
  <p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>`;
  bindPath();bindSnd();bindThm();
  view.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.s;if(unlocked(l)){P.season=l;save();T.story();return}
@@ -489,9 +494,32 @@ T.kids=()=>{
  view.innerHTML=`<div class="top">${chipsH()}<span class="tbtn">${thmH()}${sndH()}</span></div>
  <div class="khero"><span class="kz">${zuzu('wave')}</span><div class="kb"><b>أهلاً يا بطل!</b><span>${P.done[next.id]?'أعد':'هيّا نبدأ'} المغامرة ${next.n}: ${esc(next.title)}</span></div></div>
  <div class="season"><span class="k">للأطفال من 6 إلى 10 سنوات</span><h1>العب وتعلّم مع زيد ومنى</h1><p class="sub">كلمات بالصور والصوت، بلا قراءة طويلة. يُفضَّل أن يجلس أحد الوالدين مع الطفل في المرة الأولى.</p></div>
- ${html}`;
+ ${html}
+ <button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`;
  bindPath();bindSnd();bindThm();
+ view.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.q)));
  setGo(`${P.done[next.id]?'أعد':'ابدأ'} المغامرة ${next.n}`);ui.check=()=>startLesson(next.id);
+};
+/* first visit: one screen that asks where to start, then never again */
+const W={};
+W.show=()=>{
+ const first=listOf('adult','A1')[0]||listOf('adult')[0],K=listOf('kids'),pl=(C.tests||{}).placement;
+ if(!first){P.wel=true;save();openTab(homeTab());return}
+ const done=()=>{P.wel=true;save()};
+ view.innerHTML=`<div class="top"><span class="k">إنجليزية للعرب · بلا معلّم</span><span class="tbtn">${thmH()}${sndH()}</span></div>
+ <section class="nowc wel"><div class="hero">${hero(first)}</div>
+ <div class="season"><h1 class="st">تعلّم الإنجليزية وأنت تعيش قصة</h1><p class="sub">في كل حلقة موقف جديد مع سارة وعمر: تسمع وتجيب وتتكلم، وما تتعلمه اليوم تحتاجه في الحلقة التالية.</p></div></section>
+ <h2 class="sec">من أين تبدأ؟</h2>
+ <div class="wopts">
+ <button class="wo pri" type="button" id="wNew"><span class="wi">${I3('book')}</span><span class="wt"><b>أبدأ من الصفر</b><small>الحلقة ${first.n}: ${esc(first.title)}</small></span></button>
+ ${pl?`<button class="wo" type="button" id="wPl"><span class="wi">${I3('test')}</span><span class="wt"><b>أعرف بعض الإنجليزية</b><small>اختبار يحدد مستواك ويفتح لك الموسم المناسب. ينتهي مبكراً إذا اتضح مستواك.</small></span></button>`:''}
+ ${K.length?`<button class="wo" type="button" id="wKids"><span class="wi">${zuzu('wave')}</span><span class="wt"><b>أريدها لطفلي</b><small>مغامرات بالصور والصوت، من 6 إلى 10 سنوات</small></span></button>`:''}
+ </div>
+ <p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>`;
+ bindSnd();bindThm();act.hidden=true;
+ $('#wNew').addEventListener('click',()=>{done();st.tab='story';startLesson(first.id)});
+ if($('#wPl'))$('#wPl').addEventListener('click',()=>{done();st.tab='story';startQuiz('placement')});
+ if($('#wKids'))$('#wKids').addEventListener('click',()=>{done();openTab('kids')});
 };
 const LV=[['A1','مبتدئ'],['A2','أساسي'],['B1','متوسط'],['B2','فوق المتوسط'],['C1','متقدم']];
 const firstS=t=>{const m=String(t||'').match(/^[^.؟!]*[.؟!]?/);return m?m[0]:''};
@@ -603,7 +631,9 @@ T.me=()=>{
   ${(()=>{const gp=GR.filter(g=>(P.gram[g.id]||0)>=6).length;return `<div class="kv"><span>دروس القواعد المجتازة</span><b dir="ltr">${gp} / ${GR.length}</b></div><div class="meter"><i style="width:${GR.length?gp/GR.length*100:0}%"></i></div>`})()}
   <div class="kv"><span>المستوى المقدَّر</span><b>${P.level?(P.level==='pre'?'دون A1':esc(P.level)):'لم يُحدَّد'}</b></div></div>
  ${adult.filter(l=>P.done[l.id]).length?`<div class="box"><h3>ما صرت تستطيعه</h3><ul class="skills">${adult.filter(l=>P.done[l.id]).flatMap(l=>l.skills||[]).map(([a,e])=>`<li>${IC.okb}<span><b>${esc(a)}</b><span class="en" lang="en">${esc(e)}</span></span></li>`).join('')}</ul></div>`:''}
+ ${kids.length?(P.aud==='kids'?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 10 سنوات</span><span class="ee">${dK} من ${kids.length} مغامرة</span></span></button>`):''}
  <button class="lnk" type="button" id="reset" style="align-self:center;color:var(--err)">مسح تقدمي على هذا الجهاز</button>`;
+ view.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.q)));
  view.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{P.goal=+b.dataset.g;save();T.me()}));
  $('#reset').addEventListener('click',()=>{ui.reset=true;$('#qdt').textContent='تمسح كل تقدمك؟';$('#qdm').textContent='ستُحذف النقاط والسلسلة والمراجعات من هذا الجهاز، ولا يمكن التراجع.';$('#qStay').textContent='تراجع';$('#qLeave').textContent='امسح';try{qd.showModal()}catch(e){}});
  act.hidden=true;
@@ -1285,7 +1315,7 @@ $('#qStay').addEventListener('click',()=>qd.close());
 $('#qLeave').addEventListener('click',()=>{qd.close();try{speechSynthesis.cancel()}catch(e){}
  if(ui.openLv){const l=ui.openLv;ui.openLv=null;P.open[l]=true;P.season=l;save();resetQd();openTab('story');return}
  if(ui.reset){P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};save();resetQd();toast('مُسح تقدمك.');openTab('me');return}
- openTab(st.mode==='kids'?'kids':st.mode==='quiz'?'tests':st.mode==='review'?'review':'story')});
+ openTab(st.mode==='kids'?'kids':st.mode==='quiz'?'tests':st.mode==='review'?'review':homeTab())});
 qd.addEventListener('close',()=>setTimeout(()=>{resetQd();if(st.view==='tab')ui.openLv=null},50));
 document.addEventListener('keydown',e=>{
  if(qd.open||e.target.matches('input,textarea'))return;
@@ -1300,7 +1330,9 @@ function start(data){
  if(st.view==='lesson'&&!curS())st.view='tab';
  if(st.view==='done'&&!st.result)st.view='tab';
  if((st.view==='quiz'||st.view==='qdone')&&!st.quiz)st.view='tab';
- if(st.view==='tab'){const h=location.hash.slice(1);if(TABS.some(x=>x[0]===h))st.tab=h}
+ if(st.view==='tab'){const h=location.hash.slice(1),hot=!!(data&&typeof data.view==='string');
+  if(TABS.some(x=>x[0]===h))st.tab=h;else if(!hot){st.tab=homeTab();if(!P.wel)st.view='welcome'}}
+ if(st.view==='welcome'&&P.wel)st.view='tab';
  $('#xpN').textContent=st.xp||0;comboUI();render();
 }
 if(window.claude&&window.claude.hot){try{window.claude.hot.snapshot(()=>st)}catch(e){}}
