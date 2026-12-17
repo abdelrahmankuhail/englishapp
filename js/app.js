@@ -2,7 +2,7 @@
 {
 const C=window.CONTENT||{eps:{},art:{},cast:{},tests:{}};
 const $=s=>document.querySelector(s);
-const view=$('#view'),go=$('#go'),act=$('#act'),bar=$('#bar'),nav=$('#nav'),track=$('#track'),sheet=$('#sheet'),shT=$('#shT'),shM=$('#shM'),shB=$('#shB'),shX=$('#shX'),shC=$('#shC'),shI=$('#shI'),toastEl=$('#toast'),qd=$('#qd'),fx=$('#fx');
+const view=$('#view'),go=$('#go'),act=$('#act'),bar=$('#bar'),nav=$('#nav'),track=$('#track'),sheet=$('#sheet'),shT=$('#shT'),shM=$('#shM'),shB=$('#shB'),shX=$('#shX'),shC=$('#shC'),shI=$('#shI'),shR=$('#shR'),rd=$('#rd'),toastEl=$('#toast'),qd=$('#qd'),fx=$('#fx');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const E=t=>`<span class="en" lang="en">${t}</span>`;
 /* [[English]] is isolated left-to-right; a bare English question or exclamation inside Arabic text gets the same, so its ? or ! stays on its right */
@@ -115,6 +115,46 @@ try{
  }
 }catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+/* ---------- usage log: anonymous events sent to the owner's sheet. Silent when no endpoint is set (js/config.js), inside Claude, or after the learner turns it off ---------- */
+const TL=(()=>{
+ const cfg=window.EP_CONFIG||{},url=typeof cfg.logUrl==='string'&&/^https:\/\/[^\s"'<>]+$/.test(cfg.logUrl)?cfg.logUrl:'';
+ const VER='20261217';
+ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null};
+ const rid=n=>{const a=new Uint8Array(n);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<n;i++)a[i]=Math.random()*256|0}return Array.from(a,b=>(b%36).toString(36)).join('')};
+ const sid=rid(10),on=!!url&&!window.claude;let q=[],timer=0,errs=0;
+ const live=()=>on&&ls('english-platform-tl')!=='off';
+ const did=()=>{let d=ls('english-platform-did');if(!d||!/^[a-z0-9]{12}$/.test(d)){d=rid(12);ls('english-platform-did',d)}return d};
+ const cut=(s,n=200)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,n);
+ /* at most 600 events a device a day, so a stuck loop cannot flood the sheet */
+ const room=()=>{const t=new Date().toISOString().slice(0,10),c=(ls('english-platform-tc')||'').split(':');const n=c[0]===t?+c[1]||0:0;if(n>=600)return false;ls('english-platform-tc',t+':'+(n+1));return true};
+ const park=b=>{if(!live())return;let old=[];try{old=JSON.parse(ls('english-platform-tq')||'[]')}catch(e){}if(!Array.isArray(old))old=[];ls('english-platform-tq',JSON.stringify(old.concat(b).slice(-300)))};
+ function send(b,beacon){
+  const body=JSON.stringify({v:1,ev:b});
+  if(beacon&&navigator.sendBeacon){try{if(navigator.sendBeacon(url,new Blob([body],{type:'text/plain;charset=utf-8'})))return}catch(e){}}
+  try{fetch(url,{method:'POST',mode:'no-cors',keepalive:body.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>park(b))}catch(e){park(b)}
+ }
+ function flush(beacon){clearTimeout(timer);timer=0;if(!live()){q=[];return}while(q.length)send(q.splice(0,50),beacon)}
+ function ev(e,o={}){
+  if(!live()||!room())return;
+  const x={t:Date.now(),d:did(),s:sid,e,a:P.aud==='kids'?'kids':'adult'};
+  if(o.id!=null)x.id=cut(o.id,48);if(Number.isFinite(o.i))x.i=o.i;if(o.st)x.st=cut(o.st,12);if(o.r!=null)x.r=cut(o.r,12);
+  if(o.x)x.x=cut(o.x,200);if(Number.isFinite(o.n))x.n=Math.round(o.n*100)/100;
+  if(o.m){let m='';try{m=JSON.stringify(o.m)}catch(err){}if(m&&m!=='{}')x.m=m.slice(0,600)}
+  q.push(x);if(q.length>=20)flush();else if(!timer)timer=setTimeout(()=>flush(),15000);
+ }
+ if(on){
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush(true)});
+  addEventListener('pagehide',()=>flush(true));
+  addEventListener('error',e=>{if(errs++<5)ev('err',{x:e.message||'error',m:{f:String(e.filename||'').split('/').pop().split('?')[0],l:e.lineno,c:e.colno}})});
+  addEventListener('unhandledrejection',e=>{if(errs++<5){const r=e.reason;ev('err',{x:'promise: '+(r&&r.message||r||''),m:{f:'promise'}})}});
+  if(live()){let old=[];try{old=JSON.parse(ls('english-platform-tq')||'[]')}catch(e){}ls('english-platform-tq',null);if(Array.isArray(old)&&old.length)q=old.filter(x=>x&&typeof x==='object').slice(-300)}
+ }
+ return{ev,cut,on:()=>on,live,ver:VER,flush:()=>flush(),
+  set(v){if(v){ls('english-platform-tl',null);ev('opt',{r:'on'});flush()}else{ev('opt',{r:'off'});flush(true);ls('english-platform-tl','off');ls('english-platform-tq',null);q=[]}},
+  /* a report is the learner's own choice to write to us, so it is sent even when the automatic log is off, without the device number */
+  report(o){if(!on)return false;const x={t:Date.now(),d:live()?did():'',s:sid,e:'rep',a:P.aud==='kids'?'kids':'adult',id:cut(o.id,48),st:cut(o.st,12),x:cut(o.x,500)};if(Number.isFinite(o.i))x.i=o.i;if(o.m)try{x.m=JSON.stringify(o.m).slice(0,600)}catch(e){}send([x],false);return true},
+  first(){let t=ls('english-platform-t0');if(!t||!/^\d{4}-\d{2}-\d{2}$/.test(t)){t=new Date().toISOString().slice(0,10);ls('english-platform-t0',t)}return Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(t))/864e5)}};
+})();
 function bankXp(n,lesson){const t=today();if(P.day.d!==t)P.day={d:t,xp:0,n:0};P.day.xp+=n;P.xp+=n;if(lesson)P.day.n=(P.day.n||0)+1}
 const dayN=()=>P.day.d===today()?(P.day.n||0):0,lesW=n=>n===1?'حلقة واحدة':n===2?'حلقتان':n+' حلقات';
 function touchStreak(){const t=today();if(!P.hist.includes(t)){P.hist.push(t);P.hist=P.hist.slice(-60)}if(P.last===t)return;const y=addDays(-1);P.streak=P.last===y?(P.streak||0)+1:1;P.last=t}
@@ -290,9 +330,25 @@ function judge(s,ans,o){
  bad(o.errMsg,{title:back?'لا بأس، ستعود إليك بعد قليل':null});
 }
 
+/* ---------- what the usage log knows about the current step: kids' answers are never sent as text ---------- */
+function tlCtx(){
+ if(st.view==='quiz'){const it=curS()||{},qid=(st.quiz||{}).id||'';return{id:qid,i:st.i,st:'quiz',kid:false,m:{q:TL.cut(it.stem,80),lv:it.lvl,sk:it.skill}}}
+ const s=curS()||{},lid=s._lid||st.lid||'',ep=EP(lid)||{};
+ return{id:lid,i:Number.isInteger(s._idx)?s._idx:st.i,st:s.t||'',kid:st.mode==='kids'||ep.section==='kids',m:{md:st.mode||'',rv:s._rv||undefined,tr:ui.tries||0,qi:Number.isInteger(ui.qi)?ui.qi:undefined}}}
+function tlAns(){
+ if(st.view==='quiz'){const it=curS();return it&&Number.isInteger(ui.pick)&&it.opts?it.opts[ui.pick]:''}
+ const t=$('#tin');if(t&&t.value.trim())return t.value;
+ if(ui.heard)return ui.heard;
+ const sl=$('#slot');if(sl){const w=[...sl.querySelectorAll('.tile')].map(x=>x.textContent.trim()).filter(Boolean);if(w.length)return w.join(' ')}
+ if(ui.pick!=null){const b=view.querySelector(`.opt[data-o="${ui.pick}"]`);if(b)return b.textContent}
+ return''}
+function tlStep(r,o={}){if(!TL.live())return;const c=tlCtx();const x=c.kid?'':o.x!=null?o.x:tlAns();TL.ev('step',{id:c.id,i:c.i,st:o.st||c.st,r,x,n:o.n,m:Object.assign(c.m,o.m||{})})}
+
 /* ---------- feedback sheet ---------- */
 let sheetNext=null;
 function feedback(kind,title,msg,o={}){
+ if(!o.nolog)tlStep(kind);
+ shR.hidden=!(TL.on()&&kind!=='ok'&&st.mode!=='kids'&&st.view!=='done'&&st.view!=='qdone');
  sheet.className=kind;shI.innerHTML=kind==='ok'?IC.ok:kind==='err'?IC.info:IC.bulb;
  shT.textContent=title;shM.innerHTML=msg||'';shM.hidden=!msg;
  shX.hidden=!o.xp;if(o.xp)shX.innerHTML=IC.star+'<span>+'+o.xp+'</span>';
@@ -330,9 +386,11 @@ function drawNav(){
 function openTab(t,push=true){
  if(!TABS.some(x=>x[0]===t))t=homeTab();
  try{speechSynthesis.cancel()}catch(e){}talk(0);
+ const lg=t!==TL.tab||st.view!=='tab';
  st.view='tab';st.tab=t;st.mode='';st.ret=null;ui={};
  if(push&&location.hash!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}
  render();view.focus({preventScroll:true});
+ if(lg){TL.tab=t;TL.ev('tab',{id:t})}
 }
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(st.view==='tab'&&t&&t!==st.tab)openTab(t,false)});
 
@@ -349,11 +407,13 @@ function render(){
  if(v==='qdone'){Q.done();return}
  if(v==='gram'){G.show();return}
  if(v==='welcome'){W.show();return}
+ if(v==='privacy'){R.privacy();return}
  openTab(homeTab());
 }
 function startLesson(id){
  const ep=EPS[id];if(!ep)return;
- st=Object.assign(st,{view:'lesson',mode:ep.section==='kids'?'kids':'story',lid:id,i:0,steps:ep.steps.map((s,idx)=>Object.assign({},s,{_idx:idx})),xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,ret:null});ui={};
+ st=Object.assign(st,{view:'lesson',mode:ep.section==='kids'?'kids':'story',lid:id,i:0,steps:ep.steps.map((s,idx)=>Object.assign({},s,{_idx:idx})),xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,ret:null,t0:Date.now()});ui={};
+ TL.ev('ls',{id,n:ep.steps.length,m:{rep:P.done[id]?1:0}});
  $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
 }
 /* varied spaced review: the same skill comes back in a different form each time
@@ -417,7 +477,7 @@ async function startReview(){
   if(ui!==tok||st.view!=='tab')return;
   tr.forEach((s,k)=>{const n=g&&g[k];steps[steps.indexOf(s)]=n||rvStep(EP(s._lid).steps[s._idx],'recall',{key:s.key,_lid:s._lid,_idx:s._idx,_ik:s._ik})});
  }else tr.forEach(s=>{steps[steps.indexOf(s)]=rvStep(EP(s._lid).steps[s._idx],'recall',{key:s.key,_lid:s._lid,_idx:s._idx,_ik:s._ik})});
- st=Object.assign(st,{view:'lesson',mode:'review',lid:due[0][1].lid,i:0,steps,xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,unsure:{}});ui={};
+ st=Object.assign(st,{view:'lesson',mode:'review',lid:due[0][1].lid,i:0,steps,xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,unsure:{},t0:Date.now()});ui={};TL.ev('rs',{n:steps.length,m:{due:due.length}});
  $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
 }
 const dayW=n=>n===2?'يومان':n>=3&&n<=10?'أيام':n>10?'يوماً':'يوم';
@@ -474,8 +534,8 @@ T.story=()=>{
  <h2 class="sec">حلقات الموسم</h2>${html}
  ${endBox}${lockBox}
  ${K.length?`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 10 سنوات</span><span class="ee">${dK} من ${K.length} مغامرة</span></span></button>`:''}
- <p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>`;
- bindPath();bindSnd();bindThm();
+ ${privH()}`;
+ bindPath();bindSnd();bindThm();bindPv();
  view.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.s;if(unlocked(l)){P.season=l;save();T.story();return}
   ui.reset=false;ui.openLv=l;$('#qdt').textContent=`${SEASON[l][0]} مغلق`;$('#qdm').textContent=`يُفتح بالنجاح في اختبار نهاية ${LVL[LVL.indexOf(l)-1]}. إن كنت تعرف هذا المستوى يمكنك فتحه الآن.`;$('#qStay').textContent='لاحقاً';$('#qLeave').textContent='افتحه الآن';try{qd.showModal()}catch(e){}}));
  const te=$('#toEnd');if(te)te.addEventListener('click',()=>startQuiz(lt.id));
@@ -502,6 +562,46 @@ T.kids=()=>{
 };
 /* first visit: one screen that asks where to start, then never again */
 const W={};
+/* ---------- privacy page and problem reports ---------- */
+const privH=()=>!TL.on()?'<p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>'
+ :`<p class="hint">بلا حساب وبلا إعلانات. ${TL.live()?'نسجّل استخدامك دون اسمك لنحسّن الدروس.':'أوقفتَ إرسال بيانات الاستخدام.'}</p><button class="lnk pvl" type="button" data-pv>ما الذي نسجّله؟</button>`;
+function bindPv(){view.querySelectorAll('[data-pv]').forEach(b=>b.addEventListener('click',openPrivacy))}
+function openPrivacy(){st.pback={view:st.view,tab:st.tab};st.view='privacy';ui={};render();view.focus({preventScroll:true})}
+R.privacy=()=>{
+ const on=TL.live(),back=()=>{const b=st.pback||{view:'tab',tab:homeTab()};st.pback=null;if(b.view==='welcome'){st.view='welcome';render()}else openTab(b.tab)};
+ view.innerHTML=`<div class="hello"><span class="k">الخصوصية</span><h1>ما الذي نسجّله؟</h1></div>
+ <div class="box pv"><h3>لا نعرف من أنت</h3><p>لا نطلب اسماً ولا بريداً ولا رقم هاتف، ولا توجد إعلانات ولا أدوات تتبّع من جهات أخرى. يُنشأ على جهازك رقم عشوائي يربط جلساتك ببعضها، ولا يدل على هويتك.</p></div>
+ <div class="box pv"><h3>ما نسجّله</h3><ul class="miss">
+  <li>الحلقات والاختبارات التي تبدؤها أو تنهيها أو تغادرها، ومدتها</li>
+  <li>نتيجة كل خطوة: صحيحة أو خاطئة، ومن المحاولة الأولى أم لا</li>
+  <li>ما تكتبه أو تقوله بالإنجليزية في التمارين، أول 200 حرف فقط</li>
+  <li>الأخطاء التقنية، ونوع الجهاز والمتصفح وحجم الشاشة</li></ul>
+  <p class="sub">في قسم الأطفال لا نسجّل أي نص مكتوب أو منطوق، بل النتائج فقط. لا تكتب في إجاباتك معلومات حقيقية خاصة بك مثل رقم هاتفك أو عنوانك.</p></div>
+ <div class="box pv"><h3>لماذا؟</h3><p>لنعرف أين يتعثّر المتعلمون: سؤال يخطئ فيه الجميع، أو إجابة صحيحة لم نقبلها، أو درس يغادره كثيرون. هذا ما يجعل الدروس أفضل في كل تحديث.</p>
+  <p class="sub">تُحفظ البيانات في جدول على Google Drive خاص بصاحب المنصة، ولا تُباع ولا تُشارك مع أحد.</p></div>
+ <div class="box pv"><h3>إرسال بيانات الاستخدام</h3><div class="seg3" role="group" aria-label="إرسال بيانات الاستخدام"><button type="button" data-tl="1" aria-pressed="${on}"><b>مفعّل</b></button><button type="button" data-tl="0" aria-pressed="${!on}"><b>متوقف</b></button></div>
+  <p class="sub">${on?'يمكنك إيقافه متى شئت، ولن يتغير شيء في دروسك.':'لا نرسل شيئاً تلقائياً. البلاغ الذي تكتبه بنفسك يصل إلينا دون رقم جهازك.'}</p></div>
+ <button class="btn ghost" type="button" id="pvR">أبلغ عن مشكلة</button>
+ <button class="lnk" type="button" id="pvB" style="align-self:center;padding-inline:20px">رجوع</button>`;
+ view.querySelectorAll('[data-tl]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.tl==='1';if(v!==TL.live()){TL.set(v);toast(v?'فعّلت إرسال بيانات الاستخدام.':'أوقفت إرسال بيانات الاستخدام.')}R.privacy()}));
+ $('#pvR').addEventListener('click',()=>openReport(false));$('#pvB').addEventListener('click',back);
+ act.hidden=true;
+};
+let repCtx=null;
+function openReport(withStep){
+ if(!TL.on())return;
+ repCtx=withStep&&(st.view==='lesson'||st.view==='quiz')?Object.assign(tlCtx(),{ans:tlAns()}):null;
+ $('#rdm').textContent=repCtx?'ما المشكلة في هذا السؤال؟ مثلاً: إجابتي صحيحة ولم تُقبل، أو في النص خطأ، أو الصوت لا يعمل.':'صف المشكلة باختصار: ماذا فعلت، وماذا حدث، وفي أي درس.';
+ const x=$('#rdx');x.value='';try{rd.showModal()}catch(e){return}x.focus();
+}
+$('#rdS').addEventListener('click',()=>{
+ const t=$('#rdx').value.trim();if(t.length<3){toast('اكتب وصفاً قصيراً للمشكلة أولاً.');$('#rdx').focus();return}
+ const c=repCtx||{id:st.view==='tab'?'tab:'+st.tab:st.view,st:'',m:{}};
+ const ok=TL.report({id:c.id,i:c.i,st:c.st,x:t,m:Object.assign({},c.m,{ans:c.kid?undefined:TL.cut(c.ans,200)||undefined,v:TL.ver})});
+ rd.close();toast(ok?'وصلنا بلاغك، شكراً لك.':'تعذّر الإرسال الآن.');
+});
+$('#rdC').addEventListener('click',()=>rd.close());
+shR.addEventListener('click',()=>openReport(true));
 W.show=()=>{
  const first=listOf('adult','A1')[0]||listOf('adult')[0],K=listOf('kids'),pl=(C.tests||{}).placement;
  if(!first){P.wel=true;save();openTab(homeTab());return}
@@ -515,11 +615,11 @@ W.show=()=>{
  ${pl?`<button class="wo" type="button" id="wPl"><span class="wi">${I3('test')}</span><span class="wt"><b>أعرف بعض الإنجليزية</b><small>اختبار يحدد مستواك ويفتح لك الموسم المناسب. ينتهي مبكراً إذا اتضح مستواك.</small></span></button>`:''}
  ${K.length?`<button class="wo" type="button" id="wKids"><span class="wi">${zuzu('wave')}</span><span class="wt"><b>أريدها لطفلي</b><small>مغامرات بالصور والصوت، من 6 إلى 10 سنوات</small></span></button>`:''}
  </div>
- <p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>`;
- bindSnd();bindThm();act.hidden=true;
- $('#wNew').addEventListener('click',()=>{done();st.tab='story';startLesson(first.id)});
- if($('#wPl'))$('#wPl').addEventListener('click',()=>{done();st.tab='story';startQuiz('placement')});
- if($('#wKids'))$('#wKids').addEventListener('click',()=>{done();openTab('kids')});
+ ${privH()}`;
+ bindSnd();bindThm();bindPv();act.hidden=true;
+ $('#wNew').addEventListener('click',()=>{done();TL.ev('wel',{r:'new'});st.tab='story';startLesson(first.id)});
+ if($('#wPl'))$('#wPl').addEventListener('click',()=>{done();TL.ev('wel',{r:'placement'});st.tab='story';startQuiz('placement')});
+ if($('#wKids'))$('#wKids').addEventListener('click',()=>{done();openTab('kids');TL.ev('wel',{r:'kids'})});
 };
 const LV=[['A1','مبتدئ'],['A2','أساسي'],['B1','متوسط'],['B2','فوق المتوسط'],['C1','متقدم']];
 const firstS=t=>{const m=String(t||'').match(/^[^.؟!]*[.؟!]?/);return m?m[0]:''};
@@ -544,7 +644,7 @@ const EPGRAM={l1:'g-a1-01',l2:'g-a1-01',l3:'g-a1-05',l4:'g-a1-07',l5:'g-a1-06',l
  b2e1:'g-b2-10',b2e2:'g-b1-03',b2e3:'g-b2-06',b2e5:'g-b2-03',b2e6:'g-c1-04',b2e7:'g-b2-10',b2e8:'g-b2-10',
  c1e3:'g-c1-02',c1e4:'g-c1-01',c1e5:'g-c1-08',c1e6:'g-c1-05',c1e7:'g-c1-08',c1e8:'g-c1-01'};
 const gRet=()=>{const r=st.ret;if(!r)return false;st=Object.assign({},r);ui={};$('#xpN').textContent=String(st.xp);comboUI();render();view.focus({preventScroll:true});return true};
-G.open=id=>{try{speechSynthesis.cancel()}catch(e){}talk(0);st=Object.assign(st,{view:'gram',gid:id,mode:'',tab:'grammar'});ui={};render();view.focus({preventScroll:true})};
+G.open=id=>{TL.ev('go',{id});try{speechSynthesis.cancel()}catch(e){}talk(0);st=Object.assign(st,{view:'gram',gid:id,mode:'',tab:'grammar'});ui={};render();view.focus({preventScroll:true})};
 G.show=()=>{
  const x=GR.find(g=>g.id===st.gid);if(!x){openTab('grammar');return}
  const same=GR.filter(g=>g.lvl===x.lvl),k=same.indexOf(x),b=P.gram[x.id],F=x.form||{head:[],rows:[]};
@@ -632,7 +732,9 @@ T.me=()=>{
   <div class="kv"><span>المستوى المقدَّر</span><b>${P.level?(P.level==='pre'?'دون A1':esc(P.level)):'لم يُحدَّد'}</b></div></div>
  ${adult.filter(l=>P.done[l.id]).length?`<div class="box"><h3>ما صرت تستطيعه</h3><ul class="skills">${adult.filter(l=>P.done[l.id]).flatMap(l=>l.skills||[]).map(([a,e])=>`<li>${IC.okb}<span><b>${esc(a)}</b><span class="en" lang="en">${esc(e)}</span></span></li>`).join('')}</ul></div>`:''}
  ${kids.length?(P.aud==='kids'?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 10 سنوات</span><span class="ee">${dK} من ${kids.length} مغامرة</span></span></button>`):''}
+ ${TL.on()?'<button class="lnk" type="button" id="meR" style="align-self:center">أبلغ عن مشكلة</button><button class="lnk" type="button" data-pv style="align-self:center">الخصوصية وبيانات الاستخدام</button>':''}
  <button class="lnk" type="button" id="reset" style="align-self:center;color:var(--err)">مسح تقدمي على هذا الجهاز</button>`;
+ bindPv();if($('#meR'))$('#meR').addEventListener('click',()=>openReport(false));
  view.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.q)));
  view.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{P.goal=+b.dataset.g;save();T.me()}));
  $('#reset').addEventListener('click',()=>{ui.reset=true;$('#qdt').textContent='تمسح كل تقدمك؟';$('#qdm').textContent='ستُحذف النقاط والسلسلة والمراجعات من هذا الجهاز، ولا يمكن التراجع.';$('#qStay').textContent='تراجع';$('#qLeave').textContent='امسح';try{qd.showModal()}catch(e){}});
@@ -968,14 +1070,15 @@ function drawChat(){
  requestAnimationFrame(()=>{view.scrollTop=view.scrollHeight});
 }
 window.__T={scripted:(bot,stage,text,tries,lvl)=>{const t0=ui.tries;ui.tries=tries||0;try{return scripted(bot,stage,text,lvl)}finally{ui.tries=t0}},chain:(bot,from,text,end)=>chainStages(bot,from,text,end),canon:v=>canon(norm(v)),canonT:v=>canonT(v),norm:v=>norm(v),near:(v,e)=>nearAnswer(v,e),pass:sc=>rubricPass(sc),
- jump:(id,i)=>{startLesson(id);st.i=i;ui={};render()},state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen])})};
+ jump:(id,i)=>{startLesson(id);st.i=i;ui={};render()},flush:()=>TL.flush(),state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen])})};
 async function learnerSays(s,text){
  const bot=s.bot,stage=bot.stages[ui.si];
  ui.log.push({who:'me',en:text});ui.busy=true;drawChat();
  let r=null,extra=[];
  if(smp){try{r=await askClaude(bot,stage,text)}catch(e){if(e&&e.code==='not_granted')smp=null;r=null}
   if(r&&r.correct&&r.more>0)extra=bot.stages.slice(ui.si+1,ui.si+1+r.more).map(x=>[x,null])}
- if(!r){r=scripted(bot,stage,text);if(r.correct&&r.at&&/^A[12]$/.test((curL()||{}).lvl||'A1'))extra=chainStages(bot,ui.si+1,text,r.at[1])}
+ const ai=!!r;if(!r){r=scripted(bot,stage,text);if(r.correct&&r.at&&/^A[12]$/.test((curL()||{}).lvl||'A1'))extra=chainStages(bot,ui.si+1,text,r.at[1])}
+ tlStep(r.correct?'ok':'err',{st:'chat',x:text,m:{stg:stage.id,ai:ai?1:0,ex:extra.length||undefined,tr:ui.tries||0}});
  ui.busy=false;ui.face=r.correct?'smile':'confused';{const f=$('#cface');if(f&&ART[bot.who])f.innerHTML=person(bot.who,ui.face)}
  const won=(st0,first)=>{mark('c-'+st0.id,first,st0.label);return award(first?10:5,first?'inc':'keep')};
  if(r.correct){const first=ui.tries===0;let a=won(stage,first),tot=a.total;
@@ -1087,6 +1190,7 @@ R.write=s=>{
   /* the grader was asked but gave no verdict: the result is undecided, not a fail */
   const unsure=tried&&!g&&!cp;
   const first=!ui.tried;if(!unsure){ui.tried=true;if(first)mark(s.key,pass,s.label)}
+  tlStep(unsure?'unsure':pass?'ok':'err',{x:text,n,m:{ai:g?1:0,sc:g?g.scores.reduce((a,b)=>a+b,0):undefined,cp:cp?1:undefined,first:first?1:0}});
   const tips=[len,...miss].filter(Boolean);
   const tot=g?g.scores.reduce((a,b)=>a+b,0):0;
   ui.res=unsure?`<h3>${IC.info} لم يكتمل التقييم الآلي</h3><p class="sub">النتيجة غير محسومة، فلم تُحسب لك ولا عليك. قارن نصك بالنموذج أدناه، أو أعد التحقق بعد قليل.</p>`
@@ -1133,8 +1237,8 @@ R.rush=s=>{
   view.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>fin(+b.dataset.o)));
   R0.to=setTimeout(()=>fin(-1),ms);
  };
- const end=()=>{if(!live())return;const a=award(R0.hits*3,'keep');act.hidden=false;
-  feedback('ok',R0.hits===N?'سريع ودقيق!':R0.hits>=Math.ceil(N*.6)?'جولة جيدة':'تحتاج إلى جولة أخرى لاحقاً',`أصبت ${R0.hits} من ${N} في ${secW(R0.secs)}.<br>${fmt(s.ok||'الطلاقة تأتي من تكرار ما تعرفه بسرعة أكبر، لا من تعلّم كلمات جديدة.')}`,{xp:a.total})};
+ const end=()=>{if(!live())return;const a=award(R0.hits*3,'keep');act.hidden=false;tlStep('rush',{x:'',n:R0.hits,m:{of:N,sec:R0.secs}});
+  feedback('ok',R0.hits===N?'سريع ودقيق!':R0.hits>=Math.ceil(N*.6)?'جولة جيدة':'تحتاج إلى جولة أخرى لاحقاً',`أصبت ${R0.hits} من ${N} في ${secW(R0.secs)}.<br>${fmt(s.ok||'الطلاقة تأتي من تكرار ما تعرفه بسرعة أكبر، لا من تعلّم كلمات جديدة.')}`,{xp:a.total,nolog:1})};
  if(R0.round===0)intro();else if(R0.round===1&&R0.i>=N)intro();else item();
 };
 /* share of the learner's 4-word sequences found in the task text (ETS scores copied responses 0) */
@@ -1189,6 +1293,7 @@ function finish(){
   const prev=P.done[st.lid]||{};P.done[st.lid]={xp:Math.max(st.xp,prev.xp||0),acc:Math.max(acc,prev.acc||0)};
  }
  touchStreak();bankXp(st.xp,true);save();
+ {const ms=st.t0?Date.now()-st.t0:0;if(st.mode==='review')TL.ev('rd',{n:acc,m:{k:st.steps.length,sec:Math.round(ms/1000),un:Object.keys(st.unsure||{}).length||undefined}});else TL.ev('ld',{id:st.lid,n:acc,m:{sec:Math.round(ms/1000),xp:st.xp,miss:keys.length-right}})}
  st.result={acc,miss:keys.filter(k=>!st.first[k]).map(k=>st.labels[k]).filter(Boolean),fixed:st.fixed};
  st.view='done';ui={};render();SFX.win();setTimeout(()=>confetti(120),150);view.focus({preventScroll:true});
 }
@@ -1236,7 +1341,8 @@ function plDraw(){const all=[...C.tests.placement.items,...(C.tests.placementBan
 function startQuiz(id){
  const gL=GR.find(x=>x.id===id);
  const t=gL?{id,title:'اختبار درس: '+gL.ar,items:gL.quiz.map(x=>Object.assign({skill:'grammar'},x))}:id==='placement'?Object.assign({},C.tests.placement,{items:plDraw()}):(C.tests.sets||[]).find(x=>x.id===id)||Object.values((C.tests||{}).levels||{}).find(x=>x.id===id);if(!t)return;
- st=Object.assign(st,{view:'quiz',mode:'quiz',i:0,steps:t.items,xp:0,combo:0,first:{},quiz:{id,title:t.title,ans:[],end:t.id&&t.id.startsWith('end-')?t.level:null}});ui={};
+ st=Object.assign(st,{view:'quiz',mode:'quiz',i:0,steps:t.items,xp:0,combo:0,first:{},t0:Date.now(),quiz:{id,title:t.title,ans:[],end:t.id&&t.id.startsWith('end-')?t.level:null}});ui={};
+ TL.ev('qs',{id,n:t.items.length});
  $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
 }
 const Q={};
@@ -1252,10 +1358,10 @@ Q.item=()=>{
  <div class="opts">${ui.order.map(n=>`<button class="opt" type="button" aria-pressed="false" data-o="${n}">${E(esc(it.opts[n]))}</button>`).join('')}</div>${q.id==='placement'?'<div class="center"><button class="lnk" type="button" id="idk">لا أعرف، انتقل للسؤال التالي</button></div>':''}`;
  if(it.say){$('#qs').addEventListener('click',()=>say(it.say));$('#qsS').addEventListener('click',()=>say(it.say,.7));say(it.say)}
  const PL=q.id==='placement';picked(n=>{ui.pick=n;setGo(PL?'التالي':'تحقق',true)});setGo(PL?'التالي':'تحقق',false);
- const idk=$('#idk');if(idk)idk.addEventListener('click',()=>{q.ans[st.i]=false;(q.picks=q.picks||[])[st.i]=-1;Q.next()});
+ const idk=$('#idk');if(idk)idk.addEventListener('click',()=>{q.ans[st.i]=false;(q.picks=q.picks||[])[st.i]=-1;tlStep('idk',{x:''});Q.next()});
  ui.check=()=>{
   const ok=ui.pick===it.a;q.ans[st.i]=ok;
-  if(q.id==='placement'){(q.picks=q.picks||[])[st.i]=ui.pick;SFX.tap();Q.next();return}
+  if(q.id==='placement'){(q.picks=q.picks||[])[st.i]=ui.pick;tlStep(ok?'ok':'err');SFX.tap();Q.next();return}
   reveal(it.a,ok?null:ui.pick);
   if(ok){const a=award(5,'inc');feedback('ok',praise(),fmt(it.why),{xp:a.total,next:Q.next})}
   else{breakCombo();feedback('err',pickOne(OOPS),`الصحيح: ${E(esc(it.opts[it.a]))}<br>${fmt(it.why)}`,{next:Q.next})}
@@ -1283,6 +1389,7 @@ Q.finish=()=>{
  if(q.end){q.pass=pct>=70;if(q.pass){P.passed[q.end]=true;const nx=LVL[LVL.indexOf(q.end)+1];if(nx&&listOf('adult',nx).length)P.season=nx}}
  if(q.id==='placement'){const L=P.level==='pre'?'A1':P.level;if(listOf('adult',L).length)P.season=L}
  touchStreak();bankXp(st.xp,true);save();q.pct=pct;q.n=n;
+ TL.ev('qd',{id:q.id,n:pct,r:q.id==='placement'?q.lvl:q.end||q.gram?(q.pass?'pass':'fail'):'',m:{c:n,of:st.steps.length,early:q.early?1:undefined,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
  st.view='qdone';ui={};render();SFX.win();view.focus({preventScroll:true});
 };
 const plRev=q=>{const miss=st.steps.map((x,k)=>[x,k]).filter(([,k])=>!q.ans[k]);if(!miss.length)return'';
@@ -1314,11 +1421,12 @@ $('#quit').addEventListener('click',()=>{ui.reset=false;ui.openLv=null;resetQd()
 $('#qStay').addEventListener('click',()=>qd.close());
 $('#qLeave').addEventListener('click',()=>{qd.close();try{speechSynthesis.cancel()}catch(e){}
  if(ui.openLv){const l=ui.openLv;ui.openLv=null;P.open[l]=true;P.season=l;save();resetQd();openTab('story');return}
- if(ui.reset){P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};save();resetQd();toast('مُسح تقدمك.');openTab('me');return}
+ if(ui.reset){TL.ev('reset',{n:P.xp});P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};save();resetQd();toast('مُسح تقدمك.');openTab('me');return}
+ if(st.view==='lesson'||st.view==='quiz')TL.ev('lq',{id:st.view==='quiz'?(st.quiz||{}).id:st.lid,i:st.i,n:(st.steps||[]).length,m:{md:st.mode||'',st:(curS()||{}).t,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
  openTab(st.mode==='kids'?'kids':st.mode==='quiz'?'tests':st.mode==='review'?'review':homeTab())});
 qd.addEventListener('close',()=>setTimeout(()=>{resetQd();if(st.view==='tab')ui.openLv=null},50));
 document.addEventListener('keydown',e=>{
- if(qd.open||e.target.matches('input,textarea'))return;
+ if(qd.open||rd.open||e.target.matches('input,textarea'))return;
  if(!sheet.hidden){if(e.key==='Enter'&&!e.target.matches('button')){e.preventDefault();shB.click()}return}
  if(!FINE.matches)return;
  const n=parseInt(e.key,10);
@@ -1334,6 +1442,9 @@ function start(data){
   if(TABS.some(x=>x[0]===h))st.tab=h;else if(!hot){st.tab=homeTab();if(!P.wel)st.view='welcome'}}
  if(st.view==='welcome'&&P.wel)st.view='tab';
  $('#xpN').textContent=st.xp||0;comboUI();render();
+ if(!(data&&typeof data.view==='string'&&data.view!=='tab')){const ua=navigator.userAgent||'',mob=/Mobi|Android|iPhone|iPad/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));
+  TL.tab=st.view==='tab'?st.tab:'';
+  TL.ev('open',{r:P.wel?'back':'new',id:st.view==='tab'?st.tab:st.view,n:TL.first(),x:ua,m:{v:TL.ver,dev:mob?'m':'d',w:innerWidth,h:innerHeight,dpr:devicePixelRatio||1,lang:navigator.language,th:isDark()?'d':'l',tts:'speechSynthesis' in window?1:0,sr:('webkitSpeechRecognition' in window||'SpeechRecognition' in window)?1:0,lv:P.level||'',xp:P.xp,done:Object.keys(P.done).length,due:dueItems().length,stk:liveStreak(),pwa:matchMedia&&matchMedia('(display-mode: standalone)').matches?1:0}})}
 }
 if(window.claude&&window.claude.hot){try{window.claude.hot.snapshot(()=>st)}catch(e){}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

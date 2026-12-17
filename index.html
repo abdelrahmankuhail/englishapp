@@ -339,6 +339,10 @@ body.kids h1,body.kids .q{font-weight:700}
 .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--prid)}
 .btn:disabled{box-shadow:none}.btn.ghost{box-shadow:0 3px 0 var(--edge)}
 #sheet .btn{box-shadow:none}
+#sheet .shr{align-self:center;min-height:40px;padding:6px 8px;font-size:14px;font-weight:500;color:inherit;opacity:.85;text-decoration:underline}
+#rd textarea{width:100%;min-height:96px;margin:10px 0;resize:vertical;font:inherit}
+.pvl{align-self:center;margin-top:-8px}
+.box.pv p{margin:0}
 .opt{border-radius:16px;border-color:var(--edge);border-bottom-width:4px}
 .opt[aria-pressed=true]{border-color:var(--pri);background:var(--sel)}
 .tile{border-radius:14px;border-bottom-width:4px}
@@ -502,6 +506,7 @@ body.kids .scene{background:linear-gradient(light-dark(#D9F0FF,#18283A),light-da
     <div class="shh"><div class="shI" id="shI"></div><div class="sht"><p class="shT" id="shT" tabindex="-1"></p><p class="shM" id="shM"></p></div><span class="shx" id="shX" hidden></span></div>
     <p class="shC" id="shC" hidden></p>
     <button class="btn" id="shB" type="button">تابع</button>
+    <button class="lnk shr" id="shR" type="button" hidden>أبلغ عن مشكلة في هذا السؤال</button>
   </section>
   <div id="toast" role="status" hidden></div>
   <dialog id="qd" aria-labelledby="qdt">
@@ -511,27 +516,36 @@ body.kids .scene{background:linear-gradient(light-dark(#D9F0FF,#18283A),light-da
     <button class="btn" id="qStay" type="button">أكمل</button>
     <button class="lnk" id="qLeave" type="button">غادر</button>
   </dialog>
+  <dialog id="rd" aria-labelledby="rdt">
+    <h2 id="rdt">أبلغ عن مشكلة</h2>
+    <p class="sub" id="rdm"></p>
+    <label class="sr" for="rdx">وصف المشكلة</label>
+    <textarea class="field" id="rdx" rows="4" maxlength="500" dir="auto"></textarea>
+    <button class="btn" id="rdS" type="button">أرسل</button>
+    <button class="lnk" id="rdC" type="button">إلغاء</button>
+  </dialog>
 </div>
 <div id="fx" aria-hidden="true"></div>
-<script src="js/c-core.js?v=20261216b"></script>
-<script src="js/c-adult.js?v=20261216b"></script>
-<script src="js/c-a1.js?v=20261216b"></script>
-<script src="js/c-a2.js?v=20261216b"></script>
-<script src="js/c-b1.js?v=20261216b"></script>
-<script src="js/c-b2.js?v=20261216b"></script>
-<script src="js/c-c1.js?v=20261216b"></script>
-<script src="js/c-kids.js?v=20261216b"></script>
-<script src="js/c-kids2.js?v=20261216b"></script>
-<script src="js/c-kids3.js?v=20261216b"></script>
-<script src="js/c-tests.js?v=20261216b"></script>
-<script src="js/c-tests-levels.js?v=20261216b"></script>
-<script src="js/c-placebank.js?v=20261216b"></script>
-<script src="js/c-gram-a1.js?v=20261216b"></script>
-<script src="js/c-gram-a2.js?v=20261216b"></script>
-<script src="js/c-gram-b1.js?v=20261216b"></script>
-<script src="js/c-gram-b2.js?v=20261216b"></script>
-<script src="js/c-gram-c1.js?v=20261216b"></script>
-<script src="js/c-icons.js?v=20261216b"></script>
-<script src="js/app.js?v=20261216b"></script>
+<script src="js/c-core.js?v=20261217"></script>
+<script src="js/c-adult.js?v=20261217"></script>
+<script src="js/c-a1.js?v=20261217"></script>
+<script src="js/c-a2.js?v=20261217"></script>
+<script src="js/c-b1.js?v=20261217"></script>
+<script src="js/c-b2.js?v=20261217"></script>
+<script src="js/c-c1.js?v=20261217"></script>
+<script src="js/c-kids.js?v=20261217"></script>
+<script src="js/c-kids2.js?v=20261217"></script>
+<script src="js/c-kids3.js?v=20261217"></script>
+<script src="js/c-tests.js?v=20261217"></script>
+<script src="js/c-tests-levels.js?v=20261217"></script>
+<script src="js/c-placebank.js?v=20261217"></script>
+<script src="js/c-gram-a1.js?v=20261217"></script>
+<script src="js/c-gram-a2.js?v=20261217"></script>
+<script src="js/c-gram-b1.js?v=20261217"></script>
+<script src="js/c-gram-b2.js?v=20261217"></script>
+<script src="js/c-gram-c1.js?v=20261217"></script>
+<script src="js/c-icons.js?v=20261217"></script>
+<script src="js/config.js?v=20261217"></script>
+<script src="js/app.js?v=20261217"></script>
 </body>
 </html>
