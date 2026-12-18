@@ -232,7 +232,9 @@ function webSay(lines,rate){
 const CLIPS=new Set(Array.isArray(window.AUDIO_CLIPS)?window.AUDIO_CLIPS:[]);
 /* FNV-1a 32 of "f|text" or "m|text": the same key as tools/audio/clips.js */
 function clipKey(v,t){const s=v+'|'+String(t||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
-function clipOf(text,who){if(!CLIPS.size)return null;const v=castOf(who).voice==='rounded'?'m':'f';for(const x of [v,v==='m'?'f':'m']){const k=clipKey(x,text);if(CLIPS.has(k))return 'audio/'+k+'.mp3'}return null}
+/* the six measurement episodes stay frozen during the pilot, listening conditions included: always the browser voice there */
+const NOCLIP=new Set(['l6','l7','a2e5','a2e6','b1e2','b1e3']);
+function clipOf(text,who){if(!CLIPS.size||(st&&st.view==='lesson'&&NOCLIP.has(st.lid)))return null;const v=castOf(who).voice==='rounded'?'m':'f';for(const x of [v,v==='m'?'f':'m']){const k=clipKey(x,text);if(CLIPS.has(k))return 'audio/'+k+'.mp3'}return null}
 const player=typeof Audio==='function'?new Audio():null;let clipRun=0;
 function hush(){try{speechSynthesis.cancel()}catch(e){}clipRun++;if(player)try{player.pause()}catch(e){}}
 function playClips(srcs,rate){
