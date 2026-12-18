@@ -227,9 +227,34 @@ function webSay(lines,rate){
   lines.forEach((l,i)=>{const u=new SpeechSynthesisUtterance(l.text);u.lang='en-US';u.rate=.9*rate;const v=pick(l.who);if(v)u.voice=v;if(!i)u.onstart=()=>talk(1);if(i===lines.length-1)u.onend=u.onerror=()=>talk(0);speechSynthesis.speak(u)});
  }catch(e){toast('تعذّر تشغيل الصوت، اقرأ النص المكتوب.')}
 }
+/* recorded voices: audio/<key>.mp3 for every line listed in js/c-audio.js (made by tools/audio). A line is played from its
+   recording when every line of the call has one; otherwise the whole call falls back to the browser voice, so one dialog never mixes the two */
+const CLIPS=new Set(Array.isArray(window.AUDIO_CLIPS)?window.AUDIO_CLIPS:[]);
+/* FNV-1a 32 of "f|text" or "m|text": the same key as tools/audio/clips.js */
+function clipKey(v,t){const s=v+'|'+String(t||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
+function clipOf(text,who){if(!CLIPS.size)return null;const v=castOf(who).voice==='rounded'?'m':'f';for(const x of [v,v==='m'?'f':'m']){const k=clipKey(x,text);if(CLIPS.has(k))return 'audio/'+k+'.mp3'}return null}
+const player=typeof Audio==='function'?new Audio():null;let clipRun=0;
+function hush(){try{speechSynthesis.cancel()}catch(e){}clipRun++;if(player)try{player.pause()}catch(e){}}
+function playClips(srcs,rate){
+ const run=++clipRun;
+ return new Promise((res,rej)=>{let i=0;
+  const next=()=>{if(run!==clipRun||i>=srcs.length){res();return}
+   player.src=srcs[i++];player.playbackRate=rate;player.preservesPitch=player.webkitPreservesPitch=true;
+   /* a newer line (or hush) cancels this run: that is not a failure, so it must not fall back to the browser voice */
+   const fail=e=>{if(run===clipRun)rej(e||new Error('clip'));else res()};
+   player.onended=next;player.onerror=()=>fail();
+   const p=player.play();if(p&&p.catch)p.catch(fail)};
+  next()})}
 function say(lines,rate=1,who='a'){
  if(!audioOn)return;
  if(typeof lines==='string')lines=[{text:lines,who}];
+ const srcs=player?lines.map(l=>clipOf(l.text,l.who)):[];
+ if(srcs.length&&srcs.every(Boolean)){
+  try{speechSynthesis.cancel()}catch(e){}talk(1);
+  playClips(srcs,Math.max(.7,Math.min(1.2,rate))).then(()=>talk(0),()=>{talk(0);hush();if(tts)tts.speak(lines.map(l=>({text:l.text,voice:castOf(l.who).voice||'airy',language:'en',rate:Math.max(.7,rate)}))).catch(()=>webSay(lines,rate));else webSay(lines,rate)});
+  return;
+ }
+ hush();
  if(tts){
   talk(1);tts.speak(lines.map(l=>({text:l.text,voice:castOf(l.who).voice||'airy',language:'en',rate:Math.max(.7,rate)}))).then(()=>talk(0),e=>{talk(0);if(e&&(e.code==='not_granted'||e.code==='unavailable')){tts=null;webSay(lines,rate)}});
   return;
@@ -385,7 +410,7 @@ function drawNav(){
 }
 function openTab(t,push=true){
  if(!TABS.some(x=>x[0]===t))t=homeTab();
- try{speechSynthesis.cancel()}catch(e){}talk(0);
+ hush();talk(0);
  const lg=t!==TL.tab||st.view!=='tab';
  st.view='tab';st.tab=t;st.mode='';st.ret=null;ui={};
  if(push&&location.hash!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}
@@ -490,7 +515,7 @@ const IC_MOON=sv('<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>'),IC_SUN
 const thmH=()=>`<button class="ib" id="thm" type="button" aria-pressed="${isDark()}" aria-label="الوضع الداكن">${isDark()?IC_SUN:IC_MOON}</button>`;
 function bindThm(){const b=$('#thm');if(!b)return;b.addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem(THK,t)}catch(e){}b.setAttribute('aria-pressed',String(t==='dark'));b.innerHTML=t==='dark'?IC_SUN:IC_MOON})}
 const sndH=()=>`<button class="ib" id="snd" type="button" aria-pressed="${audioOn}" aria-label="${audioOn?'الأصوات تعمل':'الأصوات متوقفة'}">${audioOn?IC.spk:IC.mute}</button>`;
-function bindSnd(){const b=$('#snd');if(!b)return;b.addEventListener('click',()=>{audioOn=!audioOn;b.setAttribute('aria-pressed',String(audioOn));b.setAttribute('aria-label',audioOn?'الأصوات تعمل':'الأصوات متوقفة');b.innerHTML=audioOn?IC.spk:IC.mute;if(!audioOn)try{speechSynthesis.cancel()}catch(e){}})}
+function bindSnd(){const b=$('#snd');if(!b)return;b.addEventListener('click',()=>{audioOn=!audioOn;b.setAttribute('aria-pressed',String(audioOn));b.setAttribute('aria-label',audioOn?'الأصوات تعمل':'الأصوات متوقفة');b.innerHTML=audioOn?IC.spk:IC.mute;if(!audioOn)hush()})}
 
 /* ---------- tabs ---------- */
 const T={};
@@ -563,8 +588,9 @@ T.kids=()=>{
 /* first visit: one screen that asks where to start, then never again */
 const W={};
 /* ---------- privacy page and problem reports ---------- */
-const privH=()=>!TL.on()?'<p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>'
- :`<p class="hint">بلا حساب وبلا إعلانات. ${TL.live()?'نسجّل استخدامك دون اسمك لنحسّن الدروس.':'أوقفتَ إرسال بيانات الاستخدام.'}</p><button class="lnk pvl" type="button" data-pv>ما الذي نسجّله؟</button>`;
+const voiceCr=()=>CLIPS.size?'<p class="hint">الأصوات المسجّلة مولّدة عبر elevenlabs.io</p>':'';
+const privH=()=>(!TL.on()?'<p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>'
+ :`<p class="hint">بلا حساب وبلا إعلانات. ${TL.live()?'نسجّل استخدامك دون اسمك لنحسّن الدروس.':'أوقفتَ إرسال بيانات الاستخدام.'}</p><button class="lnk pvl" type="button" data-pv>ما الذي نسجّله؟</button>`)+voiceCr();
 function bindPv(){view.querySelectorAll('[data-pv]').forEach(b=>b.addEventListener('click',openPrivacy))}
 function openPrivacy(){st.pback={view:st.view,tab:st.tab};st.view='privacy';ui={};render();view.focus({preventScroll:true})}
 R.privacy=()=>{
@@ -644,7 +670,7 @@ const EPGRAM={l1:'g-a1-01',l2:'g-a1-01',l3:'g-a1-05',l4:'g-a1-07',l5:'g-a1-06',l
  b2e1:'g-b2-10',b2e2:'g-b1-03',b2e3:'g-b2-06',b2e5:'g-b2-03',b2e6:'g-c1-04',b2e7:'g-b2-10',b2e8:'g-b2-10',
  c1e3:'g-c1-02',c1e4:'g-c1-01',c1e5:'g-c1-08',c1e6:'g-c1-05',c1e7:'g-c1-08',c1e8:'g-c1-01'};
 const gRet=()=>{const r=st.ret;if(!r)return false;st=Object.assign({},r);ui={};$('#xpN').textContent=String(st.xp);comboUI();render();view.focus({preventScroll:true});return true};
-G.open=id=>{TL.ev('go',{id});try{speechSynthesis.cancel()}catch(e){}talk(0);st=Object.assign(st,{view:'gram',gid:id,mode:'',tab:'grammar'});ui={};render();view.focus({preventScroll:true})};
+G.open=id=>{TL.ev('go',{id});hush();talk(0);st=Object.assign(st,{view:'gram',gid:id,mode:'',tab:'grammar'});ui={};render();view.focus({preventScroll:true})};
 G.show=()=>{
  const x=GR.find(g=>g.id===st.gid);if(!x){openTab('grammar');return}
  const same=GR.filter(g=>g.lvl===x.lvl),k=same.indexOf(x),b=P.gram[x.id],F=x.form||{head:[],rows:[]};
@@ -1070,7 +1096,7 @@ function drawChat(){
  requestAnimationFrame(()=>{view.scrollTop=view.scrollHeight});
 }
 window.__T={scripted:(bot,stage,text,tries,lvl)=>{const t0=ui.tries;ui.tries=tries||0;try{return scripted(bot,stage,text,lvl)}finally{ui.tries=t0}},chain:(bot,from,text,end)=>chainStages(bot,from,text,end),canon:v=>canon(norm(v)),canonT:v=>canonT(v),norm:v=>norm(v),near:(v,e)=>nearAnswer(v,e),pass:sc=>rubricPass(sc),
- jump:(id,i)=>{startLesson(id);st.i=i;ui={};render()},flush:()=>TL.flush(),state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen])})};
+ jump:(id,i)=>{startLesson(id);st.i=i;ui={};render()},flush:()=>TL.flush(),clip:(t,w)=>clipOf(t,w),state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen])})};
 async function learnerSays(s,text){
  const bot=s.bot,stage=bot.stages[ui.si];
  ui.log.push({who:'me',en:text});ui.busy=true;drawChat();
@@ -1419,7 +1445,7 @@ go.addEventListener('click',()=>{if(ui.check)ui.check();else nextStep()});
 function resetQd(){$('#qdt').textContent='تغادر الآن؟';$('#qdm').textContent='لن يُحفظ ما أنجزته في هذا الدرس.';$('#qStay').textContent='أكمل';$('#qLeave').textContent='غادر'}
 $('#quit').addEventListener('click',()=>{ui.reset=false;ui.openLv=null;resetQd();try{qd.showModal()}catch(e){openTab(st.tab)}});
 $('#qStay').addEventListener('click',()=>qd.close());
-$('#qLeave').addEventListener('click',()=>{qd.close();try{speechSynthesis.cancel()}catch(e){}
+$('#qLeave').addEventListener('click',()=>{qd.close();hush();
  if(ui.openLv){const l=ui.openLv;ui.openLv=null;P.open[l]=true;P.season=l;save();resetQd();openTab('story');return}
  if(ui.reset){TL.ev('reset',{n:P.xp});P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};save();resetQd();toast('مُسح تقدمك.');openTab('me');return}
  if(st.view==='lesson'||st.view==='quiz')TL.ev('lq',{id:st.view==='quiz'?(st.quiz||{}).id:st.lid,i:st.i,n:(st.steps||[]).length,m:{md:st.mode||'',st:(curS()||{}).t,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
