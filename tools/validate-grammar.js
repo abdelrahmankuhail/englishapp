@@ -19,10 +19,11 @@ G.forEach((L,i)=>{const at=(L&&L.id)||('#'+i);n++;
  if(!Array.isArray(L.ex)||L.ex.length<4)e('ex: need >=4');else L.ex.forEach((x,k)=>{if(!str(x.en)||AR.test(x.en))e('ex'+k+' en');if(!str(x.ar)||!AR.test(x.ar))e('ex'+k+' ar')});
  if(L.signals&&(!Array.isArray(L.signals)||L.signals.some(s=>!str(s)||AR.test(s))))e('signals');
  if(!Array.isArray(L.mistakes)||L.mistakes.length<2)e('mistakes: need >=2');else L.mistakes.forEach((x,k)=>{if(!str(x.bad)||!str(x.good)||!str(x.why,10))e('mistake'+k);if(x.bad===x.good)e('mistake'+k+' bad==good')});
- if(!Array.isArray(L.quiz)||L.quiz.length!==8)e('quiz: need exactly 8');else{const cnt=[0,0,0,0,0,0];const seen=new Set();
+ if(!Array.isArray(L.quiz)||L.quiz.length<8||L.quiz.length>20)e('quiz: need 8-20 items');else{if(L.quiz.filter(x=>x.kind!=='type').length<8)e('quiz: need at least 8 choice items');const cnt=[0,0,0,0,0,0];const seen=new Set();
   L.quiz.forEach((x,k)=>{q++;const z='quiz'+k;
    if(!str(x.stem)||AR.test(x.stem))e(z+' stem must be English');
    if(seen.has(x.stem))e(z+' duplicate stem');seen.add(x.stem);
+   if(x.kind==='type'){const nm=t=>String(t).toLowerCase().replace(/[’‘`´]/g,"'").replace(/[^a-z0-9'\s]/g,' ').replace(/\s+/g,' ').trim();if(!str(x.ar)||!AR.test(x.ar))e(z+' typed item needs ar (Arabic instruction)');if(!str(x.answer)||AR.test(x.answer))e(z+' typed item needs an English answer');if(!Array.isArray(x.good)||!x.good.includes(nm(x.answer||'')))e(z+' good must hold the normalised answer');(x.good||[]).forEach(g=>{if(g!==nm(g))e(z+' good not normalised: '+g)});for(const r of [...(x.re||[]),...(x.hints||[]).map(h=>h[0])])try{new RegExp(r)}catch(_){e(z+' bad regex '+r)}if(!str(x.why,15)||!AR.test(x.why))e(z+' why (Arabic explanation) missing');return}
    if(!Array.isArray(x.opts)||x.opts.length<3||x.opts.length>4)e(z+' opts 3-4');
    else{if(new Set(x.opts.map(o=>o.trim().toLowerCase())).size!==x.opts.length)e(z+' duplicate opts');if(x.opts.some(o=>!str(o)||AR.test(o)))e(z+' opt empty/arabic');
     if(!Number.isInteger(x.a)||x.a<0||x.a>=x.opts.length)e(z+' bad a');else cnt[x.a]++;

@@ -76,7 +76,7 @@ function hero(ep){
 const EPS=C.eps;
 /* grammar lessons: each quiz becomes a pseudo-episode so missed items join spaced review */
 const GR=((C.grammar||{}).lessons||[]).filter(L=>L&&L.id&&Array.isArray(L.quiz)&&L.quiz.length);
-const GEPS={};GR.forEach((L,n)=>{GEPS[L.id]={id:L.id,section:'grammar',lvl:L.lvl,n:n+1,title:L.ar,steps:L.quiz.map((q,i)=>Object.assign({},q,{t:'gq',key:L.id+'#'+i,label:L.ar,hint:'تذكّر القاعدة من درس «'+L.ar+'» وفكّر مرة أخرى.'}))}});
+const GEPS={};GR.forEach((L,n)=>{GEPS[L.id]={id:L.id,section:'grammar',lvl:L.lvl,n:n+1,title:L.ar,steps:L.quiz.map((q,i)=>q.kind==='type'?Object.assign({},q,{t:'type',key:L.id+'#'+i,label:L.ar,ctx:'من درس «'+L.ar+'».',say:(q.ar||'اكتب الجملة بالإنجليزية:')+' [['+q.stem+']]',ok:q.why,hint0:q.hint0||'تذكّر القاعدة من درس «'+L.ar+'» وحاول مرة أخرى.'}):Object.assign({},q,{t:'gq',key:L.id+'#'+i,label:L.ar,hint:'تذكّر القاعدة من درس «'+L.ar+'» وفكّر مرة أخرى.'}))}});
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),EP=id=>own(EPS,id)?EPS[id]:own(GEPS,id)?GEPS[id]:undefined;
 const LVL=['A1','A2','B1','B2','C1'];
 const lvOf=e=>LVL.includes(e.lvl)?e.lvl:'A1';
@@ -88,19 +88,23 @@ const SOON={adult:[],kids:[]};
 
 /* ---------- progress ---------- */
 const KEY='english-platform-v1';
+/* Step keys by position as they were before the Dec 2026 audit edits. Review items are stored as episode:index, so progress saved
+   before that (no `sv`) is moved to wherever the same key sits now; an item whose step is gone is dropped. */
+const IDX0={"l7":",p,,s,m,b,d,w,k,,","l8":",,p,m,d,b,w,q,k,,x","a2e1":",,m,l,p,d,b,w,k,","a2e2":",,m,p,r,d,b,w,k,","a2e3":",,m,p,d,r,b,w,k,","a2e4":",,l,p,d,m,b,w,k,","a2e5":",,m,p,d,r,b,w,k,","a2e6":",,m,p,l,d,b,w,k,,","a2e7":",,m,d,r,p,b,w,q,k,","a2e8":",,m,r,d,p,b,w,k,x","l3":",,p,m,s,d,b,w,k,","l4":",,p,m,s,d,b,w,k,","l5":",,p,m,s,d,b,w,k,","l6":",,p,m,s,d,b,w,k,","b1e1":",,l,m,,b,w,,k,","b1e2":",p,r,m,,,b,w,k,","b1e3":",l,,,b,w,,k,,,x","b1e4":",,l,m,,b,w,d,q,k,","b1e5":",r,,m,,b,d,w,k,","b1e6":",p,r,m,,b,w,,k,","b1e7":",l,,m,,b,w,d,k,","b1e8":",,r,m,,b,w,d,x,","b2e1":",,r,m,d,b,w,,","b2e2":",,l,m,w,b,d,,","b2e3":",,l,m,w,b,d,,","b2e4":",,r,m,w,b,d,,","b2e5":",,l,m,b,w,,,","b2e6":",,r,m,w,b,d,,","b2e7":",,l,m,w,b,d,,","b2e8":",,r,m,,d,b,w,x","c1e1":",,l,m,,d,b,w,","c1e2":",,r,m,d,b,w,,x","c1e3":",,l,m,b,w,d,,","c1e4":",,r,m,b,w,d,,","c1e5":",,r,m,d,,b,w,","c1e6":",,l,m,,d,b,w,","c1e7":",m,l,,d,b,w,,x","c1e8":",,r,m,d,b,w,,x","l1":",m,p,d,b,s,w,k,","l2":",,p,m,d,b,s,w,k,","k1":"p,p2,,p3,s,m,b,k","k2":"p,p2,p3,,p4,m,b,k","k3":"p,p2,,p3,p4,m,b,k","k4":",p,p2,p3,s,m,b,k","k5":"p,p2,,p3,s,m,b,k","k6":"p,p2,,p3,s,m,b,k","k7":"p,p2,,p3,s,m,b,k","k8":"p,p2,,p3,s,m,b,k","k9":"p,p2,,p3,,p4,s,m,b,k","k10":"p,p2,,p3,p4,s,m,b,b2,k","k11":"p,p2,,s,p3,p4,m,b,b2,k","k12":"p,p2,,p3,p4,s,m,b,b2,k","k13":",p,p2,p3,p4,s,m,b,b2,k","k14":"p,p2,,p3,p4,p5,s,m,b,k","k15":"p,p2,,p3,p4,s,m,b,b2,k","k16":"p,p2,p3,,p4,p5,s,m,b,k"};
+const idxNow=(lid,i)=>{const o=IDX0[lid];if(!o||!EPS[lid])return i;const k=o.split(',')[i];return k?EPS[lid].steps.findIndex(s=>s.key===k):-1};
 const ld=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
 const today=()=>ld(new Date());
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ld(d)};
 const dShift=(t,n)=>{const [y,m,d]=t.split('-').map(Number);const x=new Date(y,m-1,d);x.setDate(x.getDate()+n);return ld(x)};
 const SK0=()=>({r:[],l:[],s:[],w:[]});
-let P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};
+let P={sv:2,xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};
 try{
  const o=JSON.parse(localStorage.getItem(KEY)||'null')||JSON.parse(localStorage.getItem('english-story-v3')||'null');
  if(o&&typeof o==='object'){
   P.xp=+o.xp||0;P.done=o.done&&typeof o.done==='object'?o.done:{};P.streak=+o.streak||0;P.last=typeof o.last==='string'?o.last:'';
   const D=/^\d{4}-\d{2}-\d{2}$/,obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
   P.items={};P.hold={};const src=[...(obj(o.items)?Object.values(o.items):[]),...(obj(o.hold)?Object.values(o.hold):[])];
-  for(const v of src)if(obj(v)&&typeof v.lid==='string'&&/^[\w-]{1,40}$/.test(v.lid)&&Number.isInteger(v.idx)&&v.idx>=0&&D.test(v.due)){const k=v.lid+':'+v.idx,it={lid:v.lid,idx:v.idx,box:Math.max(0,Math.min(5,Math.floor(+v.box)||0)),due:v.due};
+  for(const v of src)if(obj(v)&&typeof v.lid==='string'&&/^[\w-]{1,40}$/.test(v.lid)&&Number.isInteger(v.idx)&&v.idx>=0&&D.test(v.due)){if(!(o.sv>=2)){v.idx=idxNow(v.lid,v.idx);if(v.idx<0)continue}const k=v.lid+':'+v.idx,it={lid:v.lid,idx:v.idx,box:Math.max(0,Math.min(5,Math.floor(+v.box)||0)),due:v.due};
    if(EP(v.lid)){if(EP(v.lid).steps[v.idx]&&(!P.items[k]||P.items[k].due>it.due))P.items[k]=it}
    else if(Object.keys(P.hold).length<2000&&!P.hold[k])P.hold[k]=it}
   P.level=['pre','A1','A2','B1','B2','C1'].includes(o.level)?o.level:null;P.tests=obj(o.tests)?o.tests:{};
@@ -234,6 +238,8 @@ const CLIPS=new Set(Array.isArray(window.AUDIO_CLIPS)?window.AUDIO_CLIPS:[]);
 function clipKey(v,t){const s=v+'|'+String(t||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')}
 /* the six measurement episodes stay frozen during the pilot, listening conditions included: always the browser voice there */
 const NOCLIP=new Set(['l6','l7','a2e5','a2e6','b1e2','b1e3']);
+/* the six measurement episodes also keep the grading, wording and step set they had when the pilot started */
+const FROZEN=NOCLIP,frozenNow=()=>st.view==='lesson'&&FROZEN.has(st.lid);
 function clipOf(text,who){if(!CLIPS.size||(st&&st.view==='lesson'&&NOCLIP.has(st.lid)))return null;const v=castOf(who).voice==='rounded'?'m':'f';for(const x of [v,v==='m'?'f':'m']){const k=clipKey(x,text);if(CLIPS.has(k))return 'audio/'+k+'.mp3'}return null}
 const player=typeof Audio==='function'?new Audio():null;let clipRun=0;
 function hush(){try{speechSynthesis.cancel()}catch(e){}clipRun++;if(player)try{player.pause()}catch(e){}}
@@ -437,9 +443,16 @@ function render(){
  if(v==='privacy'){R.privacy();return}
  openTab(homeTab());
 }
-function startLesson(id){
+/* retrieval before new material: two production steps of the previous episode come back first (never in the frozen episodes) */
+function recapOf(ep){
+ if((ep.section||'adult')!=='adult'||FROZEN.has(ep.id)||ep.norecap)return [];
+ const lv=lvOf(ep),L=listOf('adult',lv),k=L.indexOf(ep),pl=LVL[LVL.indexOf(lv)-1],prev=k>0?L[k-1]:pl?listOf('adult',pl).slice(-1)[0]:null;if(!prev)return [];
+ return shuffle(prev.steps.map((s,idx)=>[s,idx]).filter(([s])=>s.key&&(s.t==='build'||s.t==='type'))).slice(0,2)
+  .map(([s,idx])=>Object.assign({},s,{key:'rc:'+s.key,_lid:prev.id,_idx:idx,_rv:'recap',recap:true,ctx:'استرجاع سريع من الحلقة السابقة. '+(s.ctx||'')}));
+}
+function startLesson(id,o){
  const ep=EPS[id];if(!ep)return;
- st=Object.assign(st,{view:'lesson',mode:ep.section==='kids'?'kids':'story',lid:id,i:0,steps:ep.steps.map((s,idx)=>Object.assign({},s,{_idx:idx})),xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,ret:null,t0:Date.now()});ui={};
+ st=Object.assign(st,{view:'lesson',mode:ep.section==='kids'?'kids':'story',lid:id,i:0,steps:[...((o||{}).norecap?[]:recapOf(ep)),...ep.steps.map((s,idx)=>Object.assign({},s,{_idx:idx}))],xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,ret:null,t0:Date.now()});ui={};
  TL.ev('ls',{id,n:ep.steps.length,m:{rep:P.done[id]?1:0}});
  $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
 }
@@ -693,7 +706,7 @@ G.show=()=>{
 G.done=q=>{
  const x=GR.find(g=>g.id===q.id),same=GR.filter(g=>g.lvl===x.lvl),nx=same[same.indexOf(x)+1]||GR[GR.indexOf(x)+1];
  const miss=st.steps.length-q.n;
- view.innerHTML=`<div class="win"><div class="tro">${q.pass?IC.trophy:I3('review')}</div><span class="k">${esc(x.ar)}</span><h1 dir="ltr">${q.n} / ${st.steps.length}</h1><p class="sub">${q.pass?'نجحت! فهمت القاعدة جيداً.':'لم تصل إلى 6 بعد. راجع الشرح ثم أعد الاختبار، لا حدّ لعدد المحاولات.'}</p></div>
+ view.innerHTML=`<div class="win"><div class="tro">${q.pass?IC.trophy:I3('review')}</div><span class="k">${esc(x.ar)}</span><h1 dir="ltr">${q.n} / ${st.steps.length}</h1><p class="sub">${q.pass?'نجحت في اختبار الدرس. جرّب القاعدة الآن في جملة من عندك.':'لم تصل إلى 6 بعد. راجع الشرح ثم أعد الاختبار، لا حدّ لعدد المحاولات.'}</p></div>
  ${miss?`<div class="box"><p class="sub">${miss===1?'السؤال الذي أخطأت فيه سيعود':'الأسئلة التي أخطأت فيها ستعود'} إليك في المراجعة غداً، حتى تثبت القاعدة.</p></div>`:''}
  <div class="row center"><button class="b2" type="button" id="gAgain">أعد الاختبار</button><button class="b2" type="button" id="gRead">ارجع إلى الشرح</button></div>`;
  $('#gAgain').addEventListener('click',()=>startQuiz(x.id));$('#gRead').addEventListener('click',()=>G.open(x.id));
@@ -715,7 +728,7 @@ T.tests=()=>{
   <div class="lvls">${LV.map(([l,a])=>`<div class="${P.level===l?'on':''}">${l}<small>${a}</small></div>`).join('')}</div>
   ${P.level?`<p class="sub">مستواك المقدَّر: <b>${esc(P.level==='pre'?'دون A1':P.level)}</b>. يمكنك إعادة الاختبار متى شئت.</p>`:''}
   <button class="btn" type="button" data-q="placement">${P.level?'أعد اختبار المستوى':'ابدأ اختبار المستوى'}</button></div>`:''}
- ${Object.keys((C.tests||{}).levels||{}).length?`<h2 class="sec">اختبارات نهاية المستوى</h2>${LVL.filter(levelTest).map(l=>{const t=levelTest(l),b=P.tests[t.id];return `<button class="ep" type="button" data-q="${esc(t.id)}"><span class="etx"><span class="k">${t.items.length} سؤالاً · ${E(l)}</span><span class="et">${esc(t.title)}</span><span class="ee">${esc(t.blurb||'')}</span><span class="est">${P.passed[l]?IC.check+'نجحت · '+b+'%':b!=null?`أفضل نتيجة: ${b}% · النجاح من 70%`:'النجاح من 70%'}</span></span></button>`}).join('')}`:''}
+ ${Object.keys((C.tests||{}).levels||{}).length?`<h2 class="sec">اختبارات نهاية الموسم</h2>${LVL.filter(levelTest).map(l=>{const t=levelTest(l),b=P.tests[t.id];return `<button class="ep" type="button" data-q="${esc(t.id)}"><span class="etx"><span class="k">${t.items.length} سؤالاً · ${E(l)}</span><span class="et">${esc(t.title)}</span><span class="ee">${esc(t.blurb||'')}</span><span class="est">${P.passed[l]?IC.check+'نجحت · '+b+'%':b!=null?`أفضل نتيجة: ${b}% · النجاح من 70%`:'النجاح من 70%'}</span></span></button>`}).join('')}`:''}
  <h2 class="sec">تمارين</h2>
  ${sets.map(s=>{const b=P.tests[s.id];return `<button class="ep" type="button" data-q="${esc(s.id)}"><span class="etx"><span class="k">${s.items.length} سؤالاً · ${E(esc(s.level||''))}</span><span class="et">${esc(s.title)}</span><span class="ee">${esc(s.blurb||'')}</span><span class="est">${b!=null?`أفضل نتيجة: ${b}%`:'لم تبدأ بعد'}</span></span></button>`}).join('')}
  <p class="note">هذه تمارين عامة لبناء المهارات، وليست نسخاً من اختبار رسمي مثل STEP أو IELTS. نماذج الاختبارات الرسمية تأتي في مرحلة لاحقة.</p>`;
@@ -733,7 +746,7 @@ T.review=()=>{
  if(due.length){setGo('ابدأ المراجعة');ui.check=startReview}else act.hidden=true;
 };
 function badges(){const ad=listOf('adult').filter(l=>P.done[l.id]).length,kd=listOf('kids').filter(l=>P.done[l.id]).length,br=bestRun(),np=LVL.filter(l=>P.passed[l]).length,m=mastered();
- return [['أول حلقة',ad>=1,IC.book,'lav'],['3 أيام متتالية',br>=3,IC.flame,'rose'],['أسبوع كامل',br>=7,IC.flame,'rose'],['100 نقطة',P.xp>=100,IC.star,'sky'],['1000 نقطة',P.xp>=1000,IC.star,'sky'],['10 نقاط متقنة',m>=10,IC.okb,'mint'],['موسم كامل',seasons().some(l=>{const L=listOf('adult',l);return L.length&&L.every(e=>P.done[e.id])}),IC.book,'lav'],['أول مستوى',np>=1,IC.trophy,'rose'],['3 مستويات',np>=3,IC.trophy,'rose'],['مستوى C1',!!P.passed.C1,IC.trophy,'sky'],['مغامر صغير',kd>=4,IC.kid,'mint'],['بطل الأطفال',kd>=listOf('kids').length&&kd>0,IC.kid,'mint']]}
+ return [['أول حلقة',ad>=1,IC.book,'lav'],['3 أيام متتالية',br>=3,IC.flame,'rose'],['أسبوع كامل',br>=7,IC.flame,'rose'],['100 نقطة',P.xp>=100,IC.star,'sky'],['1000 نقطة',P.xp>=1000,IC.star,'sky'],['10 نقاط متقنة',m>=10,IC.okb,'mint'],['موسم كامل',seasons().some(l=>{const L=listOf('adult',l);return L.length&&L.every(e=>P.done[e.id])}),IC.book,'lav'],['أول موسم مجتاز',np>=1,IC.trophy,'rose'],['3 مواسم مجتازة',np>=3,IC.trophy,'rose'],['موسم C1',!!P.passed.C1,IC.trophy,'sky'],['مغامر صغير',kd>=4,IC.kid,'mint'],['بطل الأطفال',kd>=listOf('kids').length&&kd>0,IC.kid,'mint']]}
 /* four-skill profile from first independent attempts (last 20 per skill) */
 const SKN={r:['القراءة','اقرأ نصاً من حلقة أنهيتها وأجب دون العودة إلى الترجمة.'],l:['الاستماع','في المراجعة لا تضغط «أظهر النص» قبل أن تجيب، واستمع مرتين إن احتجت.'],s:['التحدث','في تمارين التحدث استخدم الميكروفون بدل التخطي، وقل الجملة كاملة.'],w:['الكتابة','في تمارين الكتابة اكتب الجملة كاملة من ذاكرتك قبل أن ترى أي نموذج.']};
 function skillsH(){
@@ -771,6 +784,18 @@ T.me=()=>{
 
 /* ---------- lesson step screens ---------- */
 R.missing=s=>{view.innerHTML=`<p class="note">نوع تمرين غير معروف.</p>`;setGo('تابع');ui.check=nextStep};
+/* presentation before the first judged step of a new structure or word set: examples with audio, one rule line, one Arabic contrast. Not scored. */
+R.present=s=>{
+ const pics=(s.ex||[]).some(e=>e.art),sayEx=i=>{const e=s.ex[i];say(e.en,1,e.who||s.who||'a')};
+ view.innerHTML=`${ctxH(s)}<h2 class="q">${fmt(esc(s.title||'لاحظ قبل أن تبدأ'))}</h2>
+ ${pics?`<div class="grid g2 pres">${s.ex.map((e,i)=>`<button class="opt pic" type="button" data-sy="${i}">${e.art?art(e.art):''}<span class="en" lang="en">${esc(e.en)}</span>${e.ar?`<span class="sub">${esc(e.ar)}</span>`:''}</button>`).join('')}</div>`
+ :`<ul class="gex pres">${(s.ex||[]).map((e,i)=>`<li><button class="play sm" type="button" data-sy="${i}" aria-label="استمع إلى المثال">${IC.spk}</button><span><span class="en" lang="en" dir="ltr">${esc(e.en)}</span><small>${esc(e.ar||'')}</small></span></li>`).join('')}</ul>`}
+ ${s.rule?`<div class="box"><h3>القاعدة</h3><p>${fmt(esc(s.rule))}</p></div>`:''}
+ ${s.vs?`<div class="box tease"><span class="k">${IC.bulb||''}بين العربية والإنجليزية</span><p>${fmt(esc(s.vs))}</p></div>`:''}`;
+ view.querySelectorAll('[data-sy]').forEach(b=>b.addEventListener('click',()=>sayEx(+b.dataset.sy)));
+ if(pics&&s.ex.length)sayEx(0);
+ setGo(pics?'هيا نلعب':'فهمت، تابع');ui.check=()=>{SFX.tap();nextStep()};
+};
 R.reply=R.guess=s=>{
  ui.order=ui.order||shuffle(s.opts.map((_,n)=>n));
  const en=s.t==='reply',aud=s._aud&&canHear()&&!ui.shown;
@@ -940,9 +965,12 @@ R.build=s=>{
   bad(`الصحيح: ${E(esc(s.show))}<br>${fmt(s.ok)}`,{title:back?'لا بأس، ستعود إليك بعد قليل':null})};
 };
 R.pair=s=>{
- ui.t=ui.t??(Math.random()<.5?0:1);
+ /* one coin-flip proves nothing: both words are heard twice, in random order */
+ const N=frozenNow()||s.review||st.mode==='review'?1:4;
+ if(!ui.seq){ui.seq=N===1?[Math.random()<.5?0:1]:shuffle([0,1,0,1]);ui.r=0;ui.hits=0}
+ ui.t=ui.seq[ui.r];
  const can=canHear(),w=s.words[ui.t];
- view.innerHTML=`${ctxH(s)}<h2 class="q">${fmt(esc(s.q||'ماذا سمعت؟'))}</h2>
+ view.innerHTML=`${ctxH(s)}<h2 class="q">${fmt(esc(s.q||'ماذا سمعت؟'))}</h2>${N>1?`<p class="k">المحاولة ${ui.r+1} من ${N}</p>`:''}
  <div class="center"><button class="play huge" type="button" id="hear" aria-label="استمع إلى الكلمة">${IC.spk}</button><button class="lnk" type="button" id="hearS">استمع ببطء</button></div>
  <div class="grid g2">${s.words.map((x,n)=>`<button class="opt pic" type="button" aria-pressed="false" data-o="${n}">${art(x.art)}<span class="en" lang="en">${esc(x.en)}</span><span class="sub">${esc(x.ar)}</span></button>`).join('')}</div>
  ${can?'':'<p class="note">الصوت غير متاح في هذا المتصفح، يمكنك تخطي هذا التمرين.</p>'}`;
@@ -950,11 +978,18 @@ R.pair=s=>{
  picked(n=>{ui.pick=n;setGo('تحقق',true)});
  can?setGo('تحقق',false):setGo('تخطَّ هذا التمرين',true);
  ui.check=()=>{if(ui.pick==null){nextStep();return}
-  const ok=ui.pick===ui.t;mark(s.key,ok,s.label);reveal(ui.t,ui.pick);
-  if(ok){good(true,`سمعت ${E(esc(w.en))}. ${fmt(s.tip)}`);return}
+  const ok=ui.pick===ui.t;if(ok)ui.hits++;reveal(ui.t,ui.pick);
+  if(ui.r<N-1){(ok?SFX.ok:SFX.soft)();toast(ok?'صحيح!':'الكلمة كانت: '+w.en);setGo('الكلمة التالية');ui.check=()=>{ui.r++;ui.pick=null;render()};return}
+  const all=ui.hits===N,sc=N>1?`أصبت ${ui.hits} من ${N}. `:'';mark(s.key,all,s.label);
+  if(all){good(true,`${sc}سمعت ${E(esc(w.en))}. ${fmt(s.tip)}`);return}
   const back=!s.review&&st.mode!=='review';if(back)queueReview(s);
-  bad(`الكلمة كانت ${E(esc(w.en))}. ${fmt(s.tip)}`,{title:back?'صوتان متقاربان! سيعودان إليك بعد قليل':null})};
+  bad(`${sc}الكلمة كانت ${E(esc(w.en))}. ${fmt(s.tip)}`,{title:back?'صوتان متقاربان! سيعودان إليك بعد قليل':null})};
 };
+/* a typed answer is right when it is one of s.good, or when a whole-sentence pattern in s.re matches and no error pattern in s.hints fires */
+function typeOk(s,raw){const c=canonT(raw);if((s.good||[]).map(canonT).includes(c))return true;
+ if(!(s.re||[]).length||hasArabic(raw))return false;const v=norm(raw);
+ if((s.hints||[]).some(([re])=>rx(re).test(v)))return false;
+ return s.re.some(r=>{const R=rx('^(?:'+r+')$');return R.test(c)||R.test(v)})}
 function typeHint(s,v,raw){
  if(hasArabic(raw))return `اكتب الجملة بالحروف الإنجليزية. تبدأ بكلمة ${E(esc(String(s.answer).split(' ')[0]))}.`;
  for(const [re,h] of (s.hints||[]))if(rx(re).test(v))return fmt(h);
@@ -970,7 +1005,7 @@ R.type=s=>{
  setGo('تحقق',false);
  ui.check=()=>{
   const raw=tin.value,v=norm(raw);
-  if((s.good||[]).map(canonT).includes(canonT(raw))){const first=ui.tries===0;mark(s.key,first,s.label);say(s.answer);
+  if(typeOk(s,raw)){const first=ui.tries===0;mark(s.key,first,s.label);say(s.answer);
    const tip=/\bim\b/i.test(raw)?`<br>تذكير: تُكتب ${E("I'm")} بفاصلة عليا.`:dropApos(raw)?'<br>تذكير: الصيغ المختصرة تُكتب بفاصلة عليا، كما في الإجابة أعلاه.':'';
    tin.disabled=true;good(first,`${E(esc(s.answer))}<br>${fmt(s.ok)}${tip}`);return}
   ui.tries++;mark(s.key,false,s.label);breakCombo();
@@ -981,12 +1016,18 @@ R.type=s=>{
 };
 R.speak=s=>{
  ui.target='speak';ui.heard='';ui.partial='';ui.tries=ui.tries||0;
+ /* free: the learner answers a spoken question in their own words; hide: the model is heard, then said from memory */
+ const fz=frozenNow(),free=!!s.free&&!fz,hide=!free&&!!s.hide&&!fz&&!ui.show,cue=free?s.ask:s.model,cueWho=s.who||'a';
+ const mdl=`<details class="gloss"><summary>نموذج إجابة للمقارنة</summary><p class="en" lang="en" dir="ltr">${esc(s.model)}</p></details>`;
  view.innerHTML=`${ctxH(s)}<h2 class="q">${fmt(esc(s.q))}</h2>
- <div class="center spk"><button class="play huge" type="button" id="exP" aria-label="استمع للمثال">${IC.spk}</button><button class="lnk" type="button" id="exS">استمع ببطء</button><p class="model en" lang="en">${esc(s.model)}</p>${s.note?`<p class="sub">${fmt(s.note)}</p>`:''}</div>
+ <div class="center spk"><button class="play huge" type="button" id="exP" aria-label="${free?'استمع للسؤال':'استمع للمثال'}">${IC.spk}</button><button class="lnk" type="button" id="exS">استمع ببطء</button>${free?`<p class="model en" lang="en">${esc(s.ask)}</p>`:`<p class="model en" lang="en" id="mdl"${hide?' hidden':''}>${esc(s.model)}</p>${hide?'<button class="lnk" type="button" id="shM">أظهر الجملة</button>':''}`}${s.note?`<p class="sub">${fmt(s.note)}</p>`:''}</div>
  ${dict?`<div class="center"><button class="mic" type="button" id="mic" aria-label="اضغط وتكلم">${IC.mic}</button><span class="hint" id="micL">اضغط وتكلم</span><div class="live" id="live" lang="en" dir="ltr" aria-live="polite"></div></div>
   <p class="note">نتحقق من أن كلماتك صحيحة ومفهومة، ولا نقيّم دقة النطق صوتاً بصوت.</p><div class="center"><button class="lnk" type="button" id="noMic">لا أستطيع التحدث الآن</button></div>`
+  :free?`<p class="note">أجب بصوت عالٍ بجملتين أو ثلاث من عندك، ثم قارن بالنموذج. الميكروفون غير متاح في هذا المتصفح، لذلك هذه الخطوة تدريب فقط بلا نقاط.</p>${mdl}`
   :`<p class="note">قلها بصوت عالٍ مرتين. الميكروفون غير متاح في هذا المتصفح، لذلك هذه الخطوة تدريب فقط بلا نقاط.</p>`}`;
- $('#exP').addEventListener('click',()=>say(s.model));$('#exS').addEventListener('click',()=>say(s.model,.7));
+ $('#exP').addEventListener('click',()=>say(cue,1,cueWho));$('#exS').addEventListener('click',()=>say(cue,.7,cueWho));
+ {const sh=$('#shM');if(sh)sh.addEventListener('click',()=>{ui.show=true;$('#mdl').hidden=false;sh.remove()})}
+ if(free&&!ui.asked){ui.asked=true;say(cue,1,cueWho)}
  if(dict){
   $('#mic').addEventListener('click',()=>{
    if(ui.listening){dict.stop().catch(()=>{});return}
@@ -996,8 +1037,8 @@ R.speak=s=>{
   setGo('تحقق',false);
   $('#noMic').addEventListener('click',()=>{if(ui.listening)dict.stop().catch(()=>{});toast('تخطّيت التحدث، فلا نقاط على هذه الخطوة.');nextStep()});
   ui.check=()=>{const v=norm(ui.heard),miss=(s.need||[]).filter(([re])=>!rx(re).test(v));
-   if(!miss.length){mark(s.key,ui.tries===0,s.label);good(ui.tries===0,`سمعت: ${E(esc(ui.heard))}`)}
-   else{mark(s.key,false,s.label);ui.tries++;breakCombo();feedback('try',miss.length<(s.need||[]).length?'قريب!':'لم أسمع المطلوب بعد',`${miss.map(m=>fmt(m[1])).join(' ')}<br>سمعت: ${E(esc(ui.heard||'…'))}`,{btn:'حاول مرة أخرى',next:()=>{ui.heard='';dictShow();setGo('تحقق',false)}})}};
+   if(!miss.length){mark(s.key,ui.tries===0,s.label);good(ui.tries===0,`سمعت: ${E(esc(ui.heard))}${free?`<br>نموذج للمقارنة: ${E(esc(s.model))}`:''}`)}
+   else{mark(s.key,false,s.label);ui.tries++;breakCombo();feedback('try',miss.length<(s.need||[]).length?'قريب!':'لم أسمع المطلوب بعد',`${miss.map(m=>fmt(m[1])).join(' ')}<br>سمعت: ${E(esc(ui.heard||'…'))}${free&&ui.tries>=2?`<br>نموذج: ${E(esc(s.model))}`:''}`,{btn:'حاول مرة أخرى',next:()=>{ui.heard='';dictShow();setGo('تحقق',false)}})}};
  }else{setGo('قلتها، تابع');ui.check=()=>{SFX.tap();toast('تدريب بلا تقييم: الميكروفون غير متاح هنا، لذلك لا نمنح نقاطاً عليه.');nextStep()}}
 };
 function dictShow(){const t=((ui.heard||'')+' '+(ui.partial||'')).trim(),l=$('#live');if(l)l.textContent=t;const f=$('#cin');if(f&&ui.target==='chat'&&ui.listening)f.value=t}
@@ -1035,7 +1076,9 @@ function scripted(bot,stage,text,lvl){
  }
  if(place&&!m&&ui.tries===0){const w=v.split(' ').find(x=>NAT[x]);if(w)return{correct:false,advance:false,reply:`${cap(w)}! And which country are you from?`,reply_ar:`${cap(w)}! ومن أي بلد أنت؟`,hint_ar:`المعنى صحيح: [[I'm ${cap(w)}]] تذكر الجنسية. المطلوب هنا اسم البلد بعد [[from]]: [[I'm from ${NAT[w]}.]]`}}
  if(m&&capt&&open&&!place&&raw.some(x=>NONNAME.has(x)))return again('Sorry? What\'s your name?','عفواً؟ ما اسمك؟','بعد [[I\'m]] هنا نذكر الاسم، مثل [[I\'m Ali.]]');
- const minW={B1:4,B2:5,C1:6}[lvl]||0;
+ /* stage.bad: the errors this episode teaches against get their own hint instead of praise */
+ for(const [re,h] of (stage.bad||[]))if(rx(re).test(v))return again('Almost. Check the form and try again.','قريب. راجع الصيغة ثم حاول مرة أخرى.',h);
+ const minW=Math.max(stage.min||0,{B1:4,B2:5,C1:6}[lvl]||0);
  if(m&&(capt||!m[1])&&n>=minW){
   const c=capt.split(' ').map((w,i)=>ACR[w]||(LOWER.has(w)||(i>0&&NAMELOW.has(w))?w:cap(w))).join(' ');let reply=stage.reply.split('$1').join(c),reply_ar=(stage.reply_ar||'').split('$1').join(c);
   if(stage.topic&&!rx(stage.topic).test(v))return again("That's a good sentence, but it doesn't answer my question.",'جملة سليمة، لكنها لا تجيب عن سؤالي.','جملتك سليمة، لكنها خارج موضوع السؤال. '+(stage.hint||('مثلاً: '+ex)));
@@ -1097,8 +1140,8 @@ function drawChat(){
  if(ui.busy){const d=document.createElement('p');d.className='typing';d.textContent=nameOf(who)+' '+(castOf(who).style==='short'?'يكتب…':'تكتب…');c.appendChild(d)}
  requestAnimationFrame(()=>{view.scrollTop=view.scrollHeight});
 }
-window.__T={scripted:(bot,stage,text,tries,lvl)=>{const t0=ui.tries;ui.tries=tries||0;try{return scripted(bot,stage,text,lvl)}finally{ui.tries=t0}},chain:(bot,from,text,end)=>chainStages(bot,from,text,end),canon:v=>canon(norm(v)),canonT:v=>canonT(v),norm:v=>norm(v),near:(v,e)=>nearAnswer(v,e),pass:sc=>rubricPass(sc),
- jump:(id,i)=>{startLesson(id);st.i=i;ui={};render()},flush:()=>TL.flush(),clip:(t,w)=>clipOf(t,w),state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen])})};
+window.__T={scripted:(bot,stage,text,tries,lvl)=>{const t0=ui.tries;ui.tries=tries||0;try{return scripted(bot,stage,text,lvl)}finally{ui.tries=t0}},chain:(bot,from,text,end)=>chainStages(bot,from,text,end),canon:v=>canon(norm(v)),canonT:v=>canonT(v),typeOk:(s,raw)=>typeOk(s,raw),norm:v=>norm(v),near:(v,e)=>nearAnswer(v,e),pass:sc=>rubricPass(sc),
+ jump:(id,i)=>{startLesson(id,{norecap:true});st.i=i;ui={};render()},play:(id,steps)=>{startLesson(id,{norecap:true});st.steps=steps.map((x,i)=>Object.assign({},x,{_idx:i}));st.i=0;ui={};render()},recap:id=>recapOf(EPS[id]).map(x=>[x._lid,x._idx,x.t]),flush:()=>TL.flush(),clip:(t,w)=>clipOf(t,w),cur:()=>{const s=(st.steps||[])[st.i];if(!s)return null;const o=JSON.parse(JSON.stringify(s));if(s.qs)o.a=(s.qs[ui.qi||0]||{}).a;if(s.t==='pair')o.a=ui.t;return o},chatEx:()=>{const s=(st.steps||[])[st.i];if(!s||s.t!=='chat')return'';const x=s.bot.stages[ui.si||0];return x?x.example:''},quiz:id=>startQuiz(id),prog:()=>JSON.parse(JSON.stringify(P)),state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen])})};
 async function learnerSays(s,text){
  const bot=s.bot,stage=bot.stages[ui.si];
  ui.log.push({who:'me',en:text});ui.busy=true;drawChat();
@@ -1171,13 +1214,13 @@ R.read=R.listen=s=>{
  const src=s.t==='read'
   ?`<article class="passage long en" lang="en"><h3>${esc(s.title)}</h3>${glossMark(paras(s.passage),s.gloss)}</article>${glossH(s.gloss)}`
   :`<div class="center"><button class="play huge" type="button" id="lp" aria-label="استمع إلى الحوار">${IC.spk}</button><button class="lnk" type="button" id="lpS">استمع ببطء</button></div>
-    <p class="hint">${canHear()?'استمع إلى الحوار كاملاً، ويمكنك إعادته متى شئت. يظهر النص بعد أن تجيب.':'الصوت غير متاح في هذا المتصفح، لذلك نعرض لك النص مكتوباً.'}</p>
+    <p class="hint">${canHear()?'استمع إلى الحوار كاملاً، ويمكنك إعادته متى شئت. يظهر النص بعد أن تجيب.':'الصوت غير متاح في هذا المتصفح، لذلك نعرض لك النص مكتوباً.'}</p>${frozenNow()?'':muteH()}
     ${!canHear()?`<details class="gloss" open><summary>نص الحوار</summary><div class="script en" lang="en">${s.lines.map(l=>`<p><b>${esc(castOf(l.who).en||'')}:</b> ${esc(l.en)}</p>`).join('')}</div></details>`:''}`;
  view.innerHTML=`${ctxH(s)}${src}
  <div class="qbox"><p class="k">السؤال ${ui.qi+1} من ${n}</p><p class="stem en" lang="en">${esc(q.q)}</p>
  <div class="opts">${ui.order.map(k=>`<button class="opt" type="button" aria-pressed="false" data-o="${k}">${E(esc(q.opts[k]))}</button>`).join('')}</div></div>`;
  view.querySelectorAll('.gw').forEach(b=>b.addEventListener('click',()=>toast(`معنى «\u2068${b.textContent}\u2069»: ${b.dataset.ar}`)));
- if(s.t==='listen'){$('#lp').addEventListener('click',()=>playLines(s,1));$('#lpS').addEventListener('click',()=>playLines(s,.75));if(ui.qi===0&&!ui.played){ui.played=true;playLines(s,1)}}
+ if(s.t==='listen'){$('#lp').addEventListener('click',()=>playLines(s,1));$('#lpS').addEventListener('click',()=>playLines(s,.75));if(ui.qi===0&&!ui.played){ui.played=true;playLines(s,1)}bindMute(()=>playLines(s,1))}
  picked(k=>{ui.pick=k;setGo('تحقق',true)});setGo('تحقق',false);
  ui.check=()=>{
   const ok=ui.pick===q.a;ui.answered=true;reveal(q.a,ok?null:ui.pick);if(ok)ui.right++;else ui.allFirst=false;
@@ -1199,7 +1242,7 @@ R.write=s=>{
  <textarea class="field wtx" id="wtx" lang="en" dir="ltr" spellcheck="true" placeholder="Write in English…"${res&&!ui.edit?' readonly':''}>${esc(ui.text)}</textarea>
  <p class="hint" id="wcn"></p>
  ${res?`<div class="box wres" aria-live="polite">${res}</div>`:''}
- ${res?`<details class="gloss"><summary>نموذج إجابة للمقارنة</summary><div class="script en" lang="en">${paras(s.model)}</div></details>`:''}
+ ${res?`<details class="gloss"${ui.self?' open':''}><summary>نموذج إجابة للمقارنة</summary><div class="script en" lang="en">${paras(s.model)}</div></details>`:''}
  ${res&&!ui.edit?`<button class="lnk" type="button" id="wEd" style="align-self:center">عدّل نصك وأعد التحقق</button>`:''}`;
  const ta=$('#wtx'),cn=$('#wcn');
  const upd=()=>{ui.text=ta.value;const n=wc(ta.value);cn.textContent=`${n} كلمة · المطلوب من ${s.min} إلى ${s.max}`;cn.className='hint'+(n>s.max?' over':'');if(!ui.res||ui.edit)setGo(ui.busy?'جارٍ التقييم…':'تحقق',!ui.busy&&n>=Math.ceil(s.min*.5))};
@@ -1208,7 +1251,9 @@ R.write=s=>{
  if(ui.res&&!ui.edit){setGo('تابع');ui.check=()=>nextStep();return}
  ui.check=async()=>{
   if(ui.busy)return;const text=ta.value.trim(),n=wc(text),v=norm(text);
-  const miss=(s.checks||[]).filter(([re])=>!rx(re).test(v)).map(c=>c[1]);
+  const miss=(s.checks||[]).filter(([re])=>!rx(re).test(v)).map(c=>c[1]),fz=frozenNow();
+  /* padding with one repeated word is not a text */
+  if(!fz&&new Set(v.split(' ').filter(w=>/[a-z]/.test(w))).size<Math.max(6,Math.ceil(s.min*.45)))miss.unshift('نصك يكرر الكلمات نفسها. اكتب جملاً حقيقية بمفردات متنوعة.');
   if(copiedFrom(v,norm(s.prompt+' '+(s.task||''))))miss.unshift('معظم نصك منقول من نص المهمة. اكتب الرسالة بكلماتك أنت: الأفكار نفسها، والصياغة لك.');
   const len=n<s.min?`نصك ${n} كلمة، والمطلوب ${s.min} على الأقل. أضف تفصيلاً أو مثالاً.`:n>s.max?`نصك ${n} كلمة، والحد الأعلى ${s.max}. احذف ما يكرر الفكرة.`:'';
   let g=null,tried=false;
@@ -1227,9 +1272,12 @@ R.write=s=>{
    ${!pass&&g.scores[0]<2&&tot>=5?'<p class="sub">الدرجة جيدة، لكن المطلوب لم يكتمل بعد. أكمل النقطة الناقصة.</p>':''}
    ${g.feedback_ar?`<p>${esc(g.feedback_ar)}</p>`:''}
    ${g.fixes.length?`<h3>تصحيحات</h3><ul class="fix">${g.fixes.map(f=>`<li><s class="en" lang="en">${esc(f.wrong)}</s> ← <span class="en" lang="en">${esc(f.right)}</span>${f.why_ar?`<small>${esc(f.why_ar)}</small>`:''}</li>`).join('')}</ul>`:''}`
-   :`<h3>${pass?IC.okb+' أحسنت، نصك يستوفي المطلوب':IC.bulb+' راجع هذه النقاط'}</h3><p class="sub">قارن نصك بالنموذج أدناه: هل غطيت النقاط نفسها؟ هل استخدمت أدوات الربط؟</p>`)
+   :fz?`<h3>${pass?IC.okb+' أحسنت، نصك يستوفي المطلوب':IC.bulb+' راجع هذه النقاط'}</h3><p class="sub">قارن نصك بالنموذج أدناه: هل غطيت النقاط نفسها؟ هل استخدمت أدوات الربط؟</p>`
+   :`<h3>${pass?IC.okb+' الفحص الأولي لم يجد نقصاً':IC.bulb+' راجع هذه النقاط'}</h3><p class="sub">هذا فحص آلي للطول والعناصر المطلوبة فقط، ولا يحكم على صحة لغتك. ${pass?'الحكم لك الآن: قارن نصك بالنموذج أدناه وأشّر على ما تحقق في القائمة.':'عدّل نصك ثم أعد التحقق.'}</p>`)
    +(tips.length?`<ul class="miss">${tips.map(t=>`<li>${fmt(t)}</li>`).join('')}</ul>`:'')
-   +(s.rubric.length?`<p class="hint">المطلوب في هذه المهمة:</p><ul class="rq">${s.rubric.map(r=>`<li dir="ltr" lang="en">${esc(r)}</li>`).join('')}</ul><p class="hint">النجاح: 5 من 6 مع إنجاز المطلوب كاملاً.</p>`:'');
+   +(s.rubric.length?(g||fz||unsure?`<p class="hint">المطلوب في هذه المهمة:</p><ul class="rq">${s.rubric.map(r=>`<li dir="ltr" lang="en">${esc(r)}</li>`).join('')}</ul><p class="hint">النجاح: 5 من 6 مع إنجاز المطلوب كاملاً.</p>`
+     :`<p class="hint">راجع نصك بنفسك مقابل النموذج:</p><ul class="rq chk">${s.rubric.map(r=>`<li dir="ltr" lang="en"><label><input type="checkbox"> ${esc(r)}</label></li>`).join('')}</ul>`):'');
+  ui.self=!g&&!fz&&!unsure;
   ui.edit=false;
   if(unsure)SFX.soft();else if(pass){const a=award(first?20:10,first?'inc':'keep');SFX.ok();if(a.tier)SFX.combo()}else{SFX.soft();breakCombo()}
   render();requestAnimationFrame(()=>{const r=$('.wres');if(r)r.scrollIntoView({block:'start',behavior:'smooth'})});
@@ -1348,7 +1396,7 @@ R.done=()=>{
  <div class="box"><h3>مواعيد المراجعة</h3><ol class="rev">${rev.map(([l,n])=>`<li><i></i><b>${l}</b><span>${esc(day(n))}</span></li>`).join('')}</ol>
   <p class="sub">${r.acc>=80?'أداؤك ممتاز. إن نجحت في مراجعة الغد يصبح الهدف متقناً، لأن الإتقان عندنا يعني النجاح في يومين منفصلين.':'مراجعة الغد ستركز على النقاط التي أخطأت فيها، حتى تثبت في ذاكرتك.'}</p>
   ${r.miss.length?`<p class="sub">نقاط للمراجعة:</p><ul class="miss">${[...new Set(r.miss)].map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}</div>
- ${gx&&r.miss.length?`<div class="box"><h3>القاعدة وراء هذه الحلقة</h3><p class="sub">شرح قصير وثمانية أسئلة، ثم تعود إلى هذه الصفحة.</p><button class="ep gcard" type="button" id="toGram"><span class="gn" dir="ltr">${E(gx.lvl)}</span><span class="etx"><span class="k" dir="ltr" lang="en">${esc(gx.en)}</span><span class="et">${esc(gx.ar)}</span></span></button></div>`:''}
+ ${gx&&(r.miss.length||!FROZEN.has(L.id))?`<div class="box"><h3>القاعدة وراء هذه الحلقة</h3><p class="sub">شرح قصير وثمانية أسئلة، ثم تعود إلى هذه الصفحة.</p><button class="ep gcard" type="button" id="toGram"><span class="gn" dir="ltr">${E(gx.lvl)}</span><span class="etx"><span class="k" dir="ltr" lang="en">${esc(gx.en)}</span><span class="et">${esc(gx.ar)}</span></span></button></div>`:''}
  <button class="lnk" type="button" id="back" style="align-self:center">العودة إلى القائمة</button>`;
  const tab=sec==='kids'?'kids':'story';
  $('#back').addEventListener('click',()=>openTab(tab));
@@ -1366,33 +1414,54 @@ function plDraw(){const all=[...C.tests.placement.items,...(C.tests.placementBan
   if(pick.length<6)pick.push(...shuffle(pool.filter(x=>!pick.includes(x)&&(l!=='A1'||x.skill!=='reading'))).slice(0,6-pick.length));
   out.push(...pick.sort((a,b)=>PLO.indexOf(a.skill)-PLO.indexOf(b.skill)))}
  return out}
+/* a retake is a different form: n items drawn from a larger pool, at most `typed` of them typed answers, which come last */
+function drawN(items,n,typed){const all=items.map((x,i)=>Object.assign({},x,{_qi:i}));if(all.length<=n)return all;
+ const ty=shuffle(all.filter(x=>x.kind==='type')).slice(0,typed),mc=shuffle(all.filter(x=>x.kind!=='type')).slice(0,n-ty.length);
+ return [...mc.sort((a,b)=>a._qi-b._qi),...ty]}
+/* end-of-season test: the skill mix of the first twenty items is kept; typed items take the place of choice items of their own skill */
+function drawEnd(t){const all=t.items.map((x,i)=>Object.assign({},x,{_qi:i}));if(all.length<=20)return all;
+ const plan={};all.slice(0,20).forEach(x=>{plan[x.skill]=(plan[x.skill]||0)+1});
+ const ty=shuffle(all.filter(x=>x.kind==='type')).slice(0,t.typed==null?3:t.typed).filter(x=>plan[x.skill]>0&&plan[x.skill]--);
+ const mc=[];for(const [sk,n] of Object.entries(plan))mc.push(...shuffle(all.filter(x=>x.kind!=='type'&&x.skill===sk)).slice(0,n));
+ return [...mc.sort((a,b)=>PLO.indexOf(a.skill)-PLO.indexOf(b.skill)||a._qi-b._qi),...ty]}
 function startQuiz(id){
  const gL=GR.find(x=>x.id===id);
- const t=gL?{id,title:'اختبار درس: '+gL.ar,items:gL.quiz.map(x=>Object.assign({skill:'grammar'},x))}:id==='placement'?Object.assign({},C.tests.placement,{items:plDraw()}):(C.tests.sets||[]).find(x=>x.id===id)||Object.values((C.tests||{}).levels||{}).find(x=>x.id===id);if(!t)return;
+ let t=gL?{id,title:'اختبار درس: '+gL.ar,items:drawN(gL.quiz,8,2).map(x=>Object.assign({skill:'grammar'},x))}:id==='placement'?Object.assign({},C.tests.placement,{items:plDraw()}):(C.tests.sets||[]).find(x=>x.id===id)||Object.values((C.tests||{}).levels||{}).find(x=>x.id===id);if(!t)return;
+ if(t.id&&t.id.startsWith('end-'))t=Object.assign({},t,{items:drawEnd(t)});
  st=Object.assign(st,{view:'quiz',mode:'quiz',i:0,steps:t.items,xp:0,combo:0,first:{},t0:Date.now(),quiz:{id,title:t.title,ans:[],end:t.id&&t.id.startsWith('end-')?t.level:null}});ui={};
  TL.ev('qs',{id,n:t.items.length});
  $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
 }
 const Q={};
+const muteH=()=>audioOn?'':'<p class="note" id="mut">الصوت متوقف. <button class="lnk" type="button" id="unm">شغّل الصوت لتسمع</button></p>';
+function bindMute(cb){const u=$('#unm');if(u)u.addEventListener('click',()=>{audioOn=true;const m=$('#mut');if(m)m.remove();cb&&cb()})}
 Q.item=()=>{
  const it=st.steps[st.i],q=st.quiz;progress();
- ui.order=ui.order||shuffle(it.opts.map((_,n)=>n));
+ /* placement and end-of-season tests show no answers until the end, so a retake is not a memory test */
+ const typed=it.kind==='type',PL=q.id==='placement',defer=PL||!!q.end,lab=defer?'التالي':'تحقق';
+ ui.order=ui.order||(typed?[]:shuffle(it.opts.map((_,n)=>n)));
  const stem=esc(it.stem||'').replace(/_{2,}/g,'<u>&nbsp;</u>');
  const sk={grammar:'قواعد',vocab:'مفردات',reading:'فهم المقروء',listening:'استماع'}[it.skill]||'';
  view.innerHTML=`<p class="ctx">${IC.test.replace('<svg','<svg style="width:18px;height:18px"')}<span>${esc(q.title)} · السؤال ${st.i+1} من ${st.steps.length}${sk&&!q.title.includes(sk)&&!GEPS[q.id]?' · '+sk:''}</span></p>
+ ${q.end&&st.i===0?'<p class="hint">تظهر الإجابات وشرحها في نهاية الاختبار.</p>':''}
  ${it.passage?`<div class="passage en" lang="en">${esc(it.passage)}</div>`:''}
- ${it.say?`<div class="center"><button class="play huge" type="button" id="qs" aria-label="استمع">${IC.spk}</button><button class="lnk" type="button" id="qsS">استمع ببطء</button></div>`:''}
+ ${it.say?`<div class="center"><button class="play huge" type="button" id="qs" aria-label="استمع">${IC.spk}</button><button class="lnk" type="button" id="qsS">استمع ببطء</button></div>${muteH()}`:''}
+ ${typed?`<p class="tsk">${fmt(esc(it.ar||'اكتب الإجابة بالإنجليزية.'))}</p>`:''}
  <p class="stem en" lang="en">${stem}</p>
- <div class="opts">${ui.order.map(n=>`<button class="opt" type="button" aria-pressed="false" data-o="${n}">${E(esc(it.opts[n]))}</button>`).join('')}</div>${q.id==='placement'?'<div class="center"><button class="lnk" type="button" id="idk">لا أعرف، انتقل للسؤال التالي</button></div>':''}`;
- if(it.say){$('#qs').addEventListener('click',()=>say(it.say));$('#qsS').addEventListener('click',()=>say(it.say,.7));say(it.say)}
- const PL=q.id==='placement';picked(n=>{ui.pick=n;setGo(PL?'التالي':'تحقق',true)});setGo(PL?'التالي':'تحقق',false);
+ ${typed?`<form id="tf" autocomplete="off"><label for="tin" class="sr">إجابتك بالإنجليزية</label><input class="field" id="tin" lang="en" dir="ltr" autocapitalize="off" spellcheck="false" autocorrect="off" enterkeyhint="done"></form>`
+ :`<div class="opts">${ui.order.map(n=>`<button class="opt" type="button" aria-pressed="false" data-o="${n}">${E(esc(it.opts[n]))}</button>`).join('')}</div>`}${PL?'<div class="center"><button class="lnk" type="button" id="idk">لا أعرف، انتقل للسؤال التالي</button></div>':''}`;
+ if(it.say){const pl=r=>say(it.say,r);$('#qs').addEventListener('click',()=>pl(1));$('#qsS').addEventListener('click',()=>pl(.7));pl(1);bindMute(()=>pl(1))}
+ setGo(lab,false);
+ if(typed){const tin=$('#tin');tin.addEventListener('input',()=>setGo(lab,tin.value.trim().length>0));$('#tf').addEventListener('submit',e=>{e.preventDefault();if(tin.value.trim()&&sheet.hidden)ui.check()})}
+ else picked(n=>{ui.pick=n;setGo(lab,true)});
  const idk=$('#idk');if(idk)idk.addEventListener('click',()=>{q.ans[st.i]=false;(q.picks=q.picks||[])[st.i]=-1;tlStep('idk',{x:''});Q.next()});
  ui.check=()=>{
-  const ok=ui.pick===it.a;q.ans[st.i]=ok;
-  if(q.id==='placement'){(q.picks=q.picks||[])[st.i]=ui.pick;tlStep(ok?'ok':'err');SFX.tap();Q.next();return}
-  reveal(it.a,ok?null:ui.pick);
-  if(ok){const a=award(5,'inc');feedback('ok',praise(),fmt(it.why),{xp:a.total,next:Q.next})}
-  else{breakCombo();feedback('err',pickOne(OOPS),`الصحيح: ${E(esc(it.opts[it.a]))}<br>${fmt(it.why)}`,{next:Q.next})}
+  const raw=typed?$('#tin').value.trim():'',ok=typed?typeOk(it,raw):ui.pick===it.a;q.ans[st.i]=ok;(q.picks=q.picks||[])[st.i]=typed?raw:ui.pick;
+  if(defer){tlStep(ok?'ok':'err',typed?{x:raw}:{});SFX.tap();Q.next();return}
+  if(typed)$('#tin').disabled=true;else reveal(it.a,ok?null:ui.pick);
+  const right=typed?it.answer:it.opts[it.a];
+  if(ok){const a=award(5,'inc');feedback('ok',praise(),(typed?E(esc(right))+'<br>':'')+fmt(it.why),{xp:a.total,next:Q.next})}
+  else{breakCombo();feedback('err',pickOne(OOPS),`الصحيح: ${E(esc(right))}<br>${fmt(it.why)}`,{next:Q.next})}
  };
 };
 /* placement early stop: once the finished levels settle the result (same rule as Q.finish), skip the rest */
@@ -1403,6 +1472,12 @@ function plSettled(){const q=st.quiz,done=st.steps.slice(0,st.i);
   return true}
  return false}
 Q.next=()=>{st.i++;ui={};
+ {const q=st.quiz;if(q.id==='placement'&&(st.i>=st.steps.length||st.steps[st.i].lvl!==st.steps[st.i-1].lvl)){
+  /* a level settled by a single answer either way gets four more questions before the verdict */
+  const l=st.steps[st.i-1].lvl,its=st.steps.slice(0,st.i).map((x,k)=>[x,q.ans[k]]).filter(([x])=>x.lvl===l),c=its.filter(([,a])=>a).length;q.ext=q.ext||{};
+  if(!q.ext[l]&&its.length===6&&(c===3||c===4)){const kOf=x=>x.stem+'|'+(x.passage||''),used=new Set(st.steps.map(kOf)),pool=[...C.tests.placement.items,...(C.tests.placementBank||[])].filter(x=>x.lvl===l&&!used.has(kOf(x)));
+   const add=[...shuffle(pool.filter(x=>x.skill==='vocab')).slice(0,2),...shuffle(pool.filter(x=>x.skill==='grammar')).slice(0,2)];
+   if(add.length===4){q.ext[l]=1;st.steps.splice(st.i,0,...add)}}}}
  if(st.quiz.id==='placement'&&st.i<st.steps.length&&st.steps[st.i].lvl!==st.steps[st.i-1].lvl&&plSettled()){st.quiz.early=st.steps.length-st.i;st.steps=st.steps.slice(0,st.i)}
  if(st.i>=st.steps.length){Q.finish();return}render();view.focus({preventScroll:true})};
 Q.finish=()=>{
@@ -1412,16 +1487,18 @@ Q.finish=()=>{
   let lvl='pre',skip=0;for(let i=0;i<ok.length;i++){if(ok[i]){lvl=LV[i][0];continue}if(!skip&&ok[i+1]&&ok[i+2]){skip=1;continue}break}
   for(let i=1;i<=plIdx()&&P.level;i++)P.open[LVL[i]]=true;
   P.level=lvl;q.lvl=lvl;st.xp=n*5;
- }else if(GEPS[q.id]){q.gram=true;q.pass=n>=6;P.gram[q.id]=Math.max(n,P.gram[q.id]||0);st.steps.forEach((x,k)=>{if(!q.ans[k])schedule(q.id,k,false)})}
+  /* half the questions of the next level right: the learner sits between the two */
+  {const nx=LV[lvl==='pre'?0:LVL.indexOf(lvl)+1],its=nx?st.steps.map((x,k)=>[x,q.ans[k]]).filter(([x])=>x.lvl===nx[0]):[];q.near=its.length&&its.filter(([,a])=>a).length/its.length>=.5?nx[0]:''}
+ }else if(GEPS[q.id]){q.gram=true;q.pass=n>=6;P.gram[q.id]=Math.max(n,P.gram[q.id]||0);st.steps.forEach((x,k)=>{if(!q.ans[k])schedule(q.id,x._qi==null?k:x._qi,false)})}
  else P.tests[q.id]=Math.max(pct,P.tests[q.id]||0);
- if(q.end){q.pass=pct>=70;if(q.pass){P.passed[q.end]=true;const nx=LVL[LVL.indexOf(q.end)+1];if(nx&&listOf('adult',nx).length)P.season=nx}}
+ if(q.end){st.xp=n*5;q.pass=pct>=70;if(q.pass){P.passed[q.end]=true;const nx=LVL[LVL.indexOf(q.end)+1];if(nx&&listOf('adult',nx).length)P.season=nx}}
  if(q.id==='placement'){const L=P.level==='pre'?'A1':P.level;if(listOf('adult',L).length)P.season=L}
  touchStreak();bankXp(st.xp,true);save();q.pct=pct;q.n=n;
  TL.ev('qd',{id:q.id,n:pct,r:q.id==='placement'?q.lvl:q.end||q.gram?(q.pass?'pass':'fail'):'',m:{c:n,of:st.steps.length,early:q.early?1:undefined,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
  st.view='qdone';ui={};render();SFX.win();view.focus({preventScroll:true});
 };
 const plRev=q=>{const miss=st.steps.map((x,k)=>[x,k]).filter(([,k])=>!q.ans[k]);if(!miss.length)return'';
- return `<details class="box plrev"><summary><b>راجع الأسئلة التي فاتتك (${miss.length})</b><small>مع الإجابة الصحيحة وشرحها</small></summary><ol>${miss.map(([x,k])=>{const pk=(q.picks||[])[k];return `<li><p class="en" lang="en" dir="ltr">${esc(x.stem).replace(/_{2,}/g,'___')}</p><p>إجابتك: ${pk==null||pk<0?'<i>لا أعرف</i>':`<span class="en" lang="en">${E(esc(x.opts[pk]))}</span>`} · الصحيح: <b class="en" lang="en">${E(esc(x.opts[x.a]))}</b></p><p class="sub">${fmt(x.why)}</p></li>`}).join('')}</ol></details>`};
+ return `<details class="box plrev"><summary><b>راجع الأسئلة التي فاتتك (${miss.length})</b><small>مع الإجابة الصحيحة وشرحها</small></summary><ol>${miss.map(([x,k])=>{const pk=(q.picks||[])[k],ty=x.kind==='type';return `<li><p class="en" lang="en" dir="ltr">${esc(x.stem).replace(/_{2,}/g,'___')}</p><p>إجابتك: ${pk==null||pk<0||pk===''?'<i>لا أعرف</i>':`<span class="en" lang="en">${E(esc(ty?pk:x.opts[pk]))}</span>`} · الصحيح: <b class="en" lang="en">${E(esc(ty?x.answer:x.opts[x.a]))}</b></p><p class="sub">${fmt(x.why)}</p></li>`}).join('')}</ol></details>`};
 Q.done=()=>{
  const q=st.quiz;
  if(q.gram){G.done(q);return}
@@ -1429,12 +1506,12 @@ Q.done=()=>{
  const skN={grammar:'القواعد',vocab:'المفردات',reading:'فهم المقروء',listening:'الاستماع'};
  const sL=q.lvl==='pre'?'A1':q.lvl,advice=q.id!=='placement'?'':q.lvl==='pre'?'ابدأ القصة من الحلقة الأولى في الموسم الأول: هي مصممة لمن يبدأ من الصفر.':`فتحنا لك ${esc((SEASON[sL]||SEASON.A1)[0])} (${sL}) لتبدأ منه، والمواسم التي قبله مفتوحة أيضاً إن أردت مراجعتها.`;
  const nxL=q.end?LVL[LVL.indexOf(q.end)+1]:null;
- const endMsg=!q.end?'':q.pass?(nxL&&listOf('adult',nxL).length?`<div class="box tease"><span class="k">نجحت في المستوى ${E(q.end)}</span><p>فُتح لك ${esc(SEASON[nxL][0])}: ${esc(SEASON[nxL][1])}.</p></div>`:`<div class="box tease"><span class="k">أتممت المسار حتى ${E(q.end)}</span><p>هذا إنجاز كبير. استمر في القراءة والاستماع والكتابة يومياً لتحافظ على مستواك.</p></div>`)
+ const endMsg=!q.end?'':q.pass?(nxL&&listOf('adult',nxL).length?`<div class="box tease"><span class="k">أتممت موسم ${E(q.end)}</span><p>أنهيت المسار الأساسي لهذا المستوى، وهو بداية لا شهادة. فُتح لك ${esc(SEASON[nxL][0])}: ${esc(SEASON[nxL][1])}.</p></div>`:`<div class="box tease"><span class="k">أتممت المسار حتى ${E(q.end)}</span><p>هذا إنجاز كبير. استمر في القراءة والاستماع والكتابة يومياً لتحافظ على مستواك.</p></div>`)
   :`<div class="box"><h3>لم تصل إلى 70% بعد</h3><p class="sub">راجع حلقات الموسم، خاصة المهارة الأضعف أدناه، ثم أعد الاختبار متى شئت. لا حدّ لعدد المحاولات.</p></div>`;
  view.innerHTML=`<div class="win"><div class="tro">${IC.trophy}</div><span class="k">${esc(q.title)}</span>
  <h1>${q.id==='placement'?`مستواك المقدَّر: ${q.lvl==='pre'?'دون A1':q.lvl}`:`${q.pct}%`}</h1><p class="sub">أجبت صحيحاً عن ${q.n} من ${st.steps.length}.</p></div>${endMsg}
- ${q.id==='placement'?`<div class="lvls">${LV.map(([l,a])=>`<div class="${q.lvl===l?'on':''}">${l}<small>${a}</small></div>`).join('')}</div><p class="note">${advice} هذا تقدير أولي من ${st.steps.length} سؤالاً، وليس شهادة رسمية.${q.early?' أنهينا الاختبار مبكراً لأن مستواك اتضح، فلا داعي لأسئلة أصعب منه.':''}</p>`:''}
- ${q.id==='placement'?plRev(q):''}<div class="box"><h3>حسب المهارة</h3>${Object.entries(bySkill).map(([s,[c,t]])=>`<div class="kv"><span>${skN[s]||s}</span><b dir="ltr">${c} / ${t}</b></div><div class="meter"><i style="width:${c/t*100}%"></i></div>`).join('')}</div>`;
+ ${q.id==='placement'?`<div class="lvls">${LV.map(([l,a])=>`<div class="${q.lvl===l?'on':''}">${l}<small>${a}</small></div>`).join('')}</div><p class="note">${advice} ${q.near?`نتيجتك في أسئلة ${q.near} قريبة من حد النجاح، فأنت بين المستويين. `:''}هذا تقدير أولي من ${st.steps.length} سؤالاً، وليس شهادة رسمية.${q.early?' أنهينا الاختبار مبكراً لأن مستواك اتضح، فلا داعي لأسئلة أصعب منه.':''}</p>`:''}
+ ${q.id==='placement'||q.end?plRev(q):''}<div class="box"><h3>حسب المهارة</h3>${Object.entries(bySkill).map(([s,[c,t]])=>`<div class="kv"><span>${skN[s]||s}</span><b dir="ltr">${c} / ${t}</b></div><div class="meter"><i style="width:${c/t*100}%"></i></div>`).join('')}</div>`;
  const startStory=q.id==='placement'||(q.end&&q.pass);
  setGo(q.end?(q.pass&&nxL&&listOf('adult',nxL).length?`ابدأ ${SEASON[nxL][0]}`:'العودة إلى القصة'):startStory?'ابدأ القصة':'العودة إلى الاختبارات');
  if(q.end&&!q.pass){ui.check=()=>openTab('story');return}

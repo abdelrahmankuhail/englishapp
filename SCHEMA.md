@@ -108,12 +108,26 @@ Each file pushes objects into `CONTENT.grammar.lessons`. Validate with `node too
 - `signals`: optional, English only.
 - `mistakes`: `{bad,good,why}`. These are interference mistakes from Arabic.
 - `tip`: optional.
-- `quiz`: exactly 8 multiple-choice questions `{stem,opts,a,why}`. The stem is English, with a `___` blank or ending in `?`.
+- `quiz`: 8–20 items. The first 8 must be multiple-choice `{stem,opts,a,why}`; the stem is English, with a `___` blank or ending in `?`. A sitting draws 8 from the pool (at most 2 typed, typed last), so a retake is not the same paper.
+  - Typed item: `{kind:'type',ar:'Arabic instruction or the Arabic sentence to express',stem:'optional English frame',answer:'Display answer.',good:[normalised],re?:[whole-sentence regex sources],hints?:[[regex,'Arabic hint']],why:'Arabic'}`.
   - There is exactly one correct answer.
   - Pass = 6/8.
   - Missed items enter spaced review as step type `gq`. The engine registers each lesson in `GEPS`; `EP(id)` looks up episodes and grammar lessons alike.
 - Progress is stored in `P.gram[id]` = the best score out of 8.
-- Lessons are not linked to episodes, and none are locked.
+- `EPGRAM` in js/app.js links an episode to one lesson (shown on the episode's done screen). No lesson is locked.
 
 ## Placement bank (js/c-placebank.js)
 `CONTENT.tests.placementBank=[{lvl,skill,stem,opts[4],a,why,passage?,say?}]`. Together with `CONTENT.tests.placement.items` it forms the bank (20 per level). `plDraw()` in app.js draws per level 2 grammar, 2 vocab, 1 reading, 1 listening (topped up from the level pool if a skill is short). Scoring: a level passes at ≥60%; one failed level is tolerated if the next two pass. Run `node tools/validate.js js/c-placebank.js`.
+
+## Audit fixes (Dec 2026): new fields and one new step
+All of these are OFF inside the six frozen episodes (`l6 l7 a2e5 a2e6 b1e2 b1e3`): the engine ignores them there, and their content must not be edited.
+- **present** (new step, not scored, no `key`): shows the new language before it is tested. `{t:'present',ctx,title:'Arabic title',ex:[{en,ar,who?,art?}] (2–6),rule:'Arabic, one or two sentences',vs?:'Arabic–English contrast in one sentence'}`. If any example has `art`, it renders picture cards and `rule` is optional (kids). Place it first, or right before the first step that needs the form.
+- **type**: optional `re:['regex source', …]`. Each is anchored by the engine (`^(?:…)$`) and tested on the normalised sentence, so it must describe the WHOLE sentence. An answer that matches `re` passes only if no pattern in `hints` fires, so put the target error in `hints`. Use `re` when many correct sentences exist; keep `good` for the few canonical ones. `answer` must not trip its own `hints`.
+- **chat stage**: optional `bad:[['regex source','Arabic hint'], …]` (the target error; a match is rejected with that hint, even when `accept` matches) and `min:N` (minimum words for this stage). `example` must not match a `bad` pattern.
+- **speak**: `hide:true` plays the model but hides its text until the learner asks for it. `free:true` + `ask:'English question'` (spoken by `who`): the learner answers in their own words, `need` judges the transcript, and `model` is shown afterwards as a sample.
+- **pair**: four trials instead of one (engine only; no content change).
+- **Recap**: every adult episode opens with up to two `build`/`type` steps taken from the previous episode (engine only). `norecap:true` on an episode switches it off.
+- **write** without AI: a text that repeats the same few words fails; the pass screen says the check covers length and required elements only, and shows `rubric` as a self-check list with the model open. `checks` should therefore test real elements of the task (a date, a reason, a past form), not single common words.
+- **End tests** (`c-tests-levels.js`): the first 20 items are choice items and fix the skill mix; extra items form the pool a sitting draws from. Typed items `{kind:'type',skill,ar,stem?,answer,good,re?,hints?,why}` may only come after the first 20; a sitting uses at most `typed` of them (default 3). Answers are shown at the end, not after each item.
+- **Placement**: a level that ends on 3 or 4 of 6 gets four more items before the 60% rule is applied.
+- Regression cases: `tools/cases/<slice>.json` (see `tools/grade-tests.js`).

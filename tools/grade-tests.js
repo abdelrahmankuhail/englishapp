@@ -1,4 +1,8 @@
-// Grading regression tests: node tools/grade-tests.js  (needs Playwright)
+// Grading regression tests: node tools/grade-tests.js [slice…]  (needs Playwright)
+// Extra cases live in tools/cases/<slice>.json:
+//  {"chat":[[ep,stageId,text,ok]],"type":[[ep,stepKey,text,ok]],"speak":[[ep,stepKey,text,ok]],"clarify":[[ep,stepKey,text,ok]],
+//   "gram":[[lessonId,quizIndex,text,ok]],"end":[[level,itemIndex,text,ok]]}
+// With slice names as arguments only those files run (the built-in cases are skipped).
 const {chromium}=require('playwright');const path=require('path');
 const T=[ // [episode, stage id, text, expect correct?, expect extra stages chained (optional)]
  ['l1','name',"I'm Ali.",true],['l1','name','My name is Sara',true],['l1','name','call me Noor',true],['l1','name',"I'm from Egypt",false],['l1','name',"I'm yesterday",false],
@@ -28,6 +32,9 @@ const TS=[ // [episode, text, accepted?] for the episode's first type step
 ];
 const TY=[['nice to meet you',"It's nice to meet you.",true],['nice to meet you',"It is nice to meet you too!",true],['nice to meet you','Nice meeting you',true],['nice to meet you','Nice to see you',false],
  ['fine',"I am good, thank you",true],['fine',"I'm doing well, thanks.",true],['fine',"I'm fine",false]];
+const fs=require('fs'),CD=path.join(__dirname,'cases'),want=process.argv.slice(2);
+const X=[];for(const f of fs.existsSync(CD)?fs.readdirSync(CD).filter(f=>f.endsWith('.json')).sort():[]){const sl=f.replace(/\.json$/,'');if(want.length&&!want.includes(sl))continue;
+ const j=JSON.parse(fs.readFileSync(path.join(CD,f),'utf8'));for(const k of ['chat','type','speak','clarify','gram','end'])for(const c of j[k]||[])X.push([sl,k,...c])}
 (async()=>{const b=await chromium.launch();const p=await b.newPage();
  await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForFunction(()=>window.__T);
  const res=await p.evaluate(({T,TY,TS})=>{const E=CONTENT.eps,out=[];
@@ -42,6 +49,19 @@ const TY=[['nice to meet you',"It's nice to meet you.",true],['nice to meet you'
   let n=0,bad=[];for(const e of Object.values(E))e.steps.forEach((s,i)=>{if(s.t!=='type')return;n++;const G=s.good.map(__T.canonT);
    for(const v of [s.answer.replace(/'/g,''),s.answer.toUpperCase(),s.answer.toLowerCase().replace(/[.,!?]/g,'')])if(!G.includes(__T.canonT(v)))bad.push(e.id+':'+i+' '+v)});
   out.push({pass:!bad.length,ep:'class',sid:n+' type steps × 3 surface forms',text:bad.join(' ; '),got:!bad.length});
-  return out},{T,TY,TS});
+  return out},want.length?{T:[],TY:[],TS:[]}:{T,TY,TS});
+ if(want.length)res.pop();
+ res.push(...await p.evaluate(X=>{const E=CONTENT.eps,out=[],rx=s=>new RegExp(s,'i');
+  for(const [sl,k,a,b,text,ok] of X){let got=null,reply='',hint='';try{
+    if(k==='chat'){const e=E[a];let bot,st;for(const s of e.steps)if(s.t==='chat'){const x=s.bot.stages.find(y=>y.id===b);if(x){bot=s.bot;st=x}}
+     if(!st)throw new Error('no stage '+b);const r=__T.scripted(bot,st,text,0,e.lvl);got=r.correct;reply=r.reply;hint=r.hint_ar}
+    else if(k==='type'){const s=E[a].steps.find(x=>x.t==='type'&&x.key===b);if(!s)throw new Error('no type step '+b);got=__T.typeOk(s,text)}
+    else if(k==='speak'){const s=E[a].steps.find(x=>x.t==='speak'&&x.key===b);if(!s)throw new Error('no speak step '+b);const v=__T.norm(text);got=(s.need||[]).every(([re])=>rx(re).test(v))}
+    else if(k==='clarify'){const s=E[a].steps.find(x=>x.t==='clarify'&&(x.key===b||b==null));if(!s)throw new Error('no clarify step');const v=__T.norm(text);got=(/\?\s*$/.test(text)||/^(what|when|where|who|which|how|why|do|does|did|is|are|can|could|would|will|should|have|has)\b/.test(v))&&rx(s.ask).test(v)}
+    else if(k==='gram'){const it=CONTENT.grammar.lessons.find(l=>l.id===a).quiz[b];if(!it||it.kind!=='type')throw new Error('not a typed item');got=__T.typeOk(it,text)}
+    else if(k==='end'){const it=CONTENT.tests.levels[a].items[b];if(!it||it.kind!=='type')throw new Error('not a typed item');got=__T.typeOk(it,text)}
+   }catch(err){reply=String(err.message)}
+   out.push({pass:got===ok,ep:sl+'/'+k+' '+a,sid:String(b),text,got,reply,hint})}
+  return out},X));
  let f=0;for(const r of res){if(!r.pass)f++;console.log((r.pass?'PASS':'FAIL'),r.ep,r.sid,JSON.stringify(r.text),'→',r.got,r.ch!=null?'chain '+r.ch:'',r.pass?'':(r.reply||'')+' | '+(r.hint||''))}
  console.log(`\n${res.length-f}/${res.length} passed`);await b.close();process.exit(f?1:0)})();
