@@ -696,7 +696,7 @@ const G={};
 const EPGRAM={l1:'g-a1-01',l2:'g-a1-01',l3:'g-a1-05',l4:'g-a1-07',l5:'g-a1-06',l8:'g-a1-02',l9:'g-a1-02',
  a2e1:'g-a2-01',a2e2:'g-a2-06',a2e3:'g-a2-09',a2e4:'g-a1-09',a2e7:'g-a2-11',a2e8:'g-a2-06',
  b1e1:'g-b1-01',b1e4:'g-b1-11',b1e5:'g-a2-10',b1e6:'g-b1-05',b1e7:'g-b1-06',b1e8:'g-b1-07',
- b2e1:'g-b2-10',b2e2:'g-b1-03',b2e3:'g-b2-06',b2e5:'g-b2-03',b2e6:'g-c1-04',b2e7:'g-b2-10',b2e8:'g-b2-10',
+ b2e1:'g-b2-13',b2e2:'g-b1-03',b2e3:'g-b2-06',b2e4:'g-b2-14',b2e5:'g-b2-03',b2e6:'g-c1-04',b2e7:'g-b2-10',b2e8:'g-b2-10',
  c1e3:'g-c1-02',c1e4:'g-c1-01',c1e5:'g-c1-08',c1e6:'g-c1-05',c1e7:'g-c1-08',c1e8:'g-c1-01'};
 const gRet=()=>{const r=st.ret;if(!r)return false;st=Object.assign({},r);ui={};$('#xpN').textContent=String(st.xp);comboUI();render();view.focus({preventScroll:true});return true};
 G.open=id=>{TL.ev('go',{id});hush();talk(0);st=Object.assign(st,{view:'gram',gid:id,mode:'',tab:'grammar'});ui={};render();view.focus({preventScroll:true})};

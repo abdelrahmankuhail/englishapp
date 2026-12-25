@@ -58,6 +58,8 @@ Approximate guided learning hours to reach each level (Cambridge estimates, cumu
 | c1e7 | المحاضرة | You attend a conference talk and take notes | Listening to an extended talk, signposting (Moving on to…, To sum up…) (listen step) |
 | c1e8 | الخطاب | Finale: your speech at the conference where your story comes together | Discursive essay/proposal 250–320 words; summary of the journey |
 
+Note (Dec 2026): `l8` now covers "my day" (I + present simple) only; its he/she half became `l9` «يوم عمر» (n 9) with its own practice. Kids gained `k17` «الأرقام من 6 إلى 12» (lvl A1, n 9, file c-kids3.js), shown between k8 and k9; `k9`–`k16` keep their ids and are numbered 10–17. The grammar-judgement items in k9–k16 were replaced by listen-and-pick-the-picture items.
+
 ## Kids, A1 track (ids k5–k8)
 | id | Title | Focus |
 |---|---|---|
