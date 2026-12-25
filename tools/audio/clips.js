@@ -23,6 +23,7 @@ function linesOf(C,ep){
    if(SAY.has(k)&&typeof v==='string')add(w,v);
    else if(k==='start'&&Array.isArray(v)&&typeof v[0]==='string')add(w,v[0]);
    else if(k==='expect'&&Array.isArray(v)&&typeof v[0]==='string')add(w,v[0]);
+   else if(k==='react'&&Array.isArray(v))v.forEach(x=>Array.isArray(x)&&typeof x[1]==='string'&&add(w,x[1])); /* a chat stage's replies to what the learner said */
    else if(k==='pairs'&&Array.isArray(v))v.forEach(p=>Array.isArray(p)&&typeof p[0]==='string'&&add('a',p[0]));
    /* word tiles in sentence building are left to the browser voice: one recording per tile costs a lot for little gain */
    if(v&&typeof v==='object')walk(v,w)}};

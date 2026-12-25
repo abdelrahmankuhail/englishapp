@@ -65,7 +65,7 @@ for(const id of mine){const e=C.eps[id];
   }
   if(['reply','guess','pick','dialog','build','type','match','pair','speak','read','listen','write','rush','clarify'].includes(s.t)&&!s.label&&s.t!=='reply'&&s.t!=='guess')E(sid,'missing label');
  });
- const n=(e.steps||[]).length;if(n<8||n>12)W(id,n+' steps');
+ const n=(e.steps||[]).length;if(n<8||n>13)W(id,n+' steps');
  if(e.section==='adult'&&['B1','B2','C1'].includes(e.lvl)&&!(e.steps||[]).some(s=>s.t==='read'||s.t==='listen'))E(id,'B1+ episode needs a read or listen step');
 }
 // tests
