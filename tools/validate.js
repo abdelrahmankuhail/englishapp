@@ -79,6 +79,17 @@ for(const lv of myTests){const t=T.levels[lv];const id='test '+lv;if(!LV.include
   if(ls[a]>=mo*1.2&&ls[a]-mo>=8)E(sid,`correct option is ${Math.round((ls[a]/mo-1)*100)}% longer than every distractor (${ls[a]} vs ${mo} chars): lengthen distractors or trim the answer`)};
  for(const id of mine){const e=C.eps[id];(e.steps||[]).forEach((s,i)=>{const sid=id+' step '+i+' ('+s.t+')';if(s.qs)s.qs.forEach((q,j)=>chk(sid+' q'+j,q.opts,q.a));else if(s.opts)chk(sid,s.opts,s.a)})}
  const has=f=>files.some(x=>path.basename(x)===f);
+ {const lf=files.filter(x=>/^c-lib-/.test(path.basename(x)));if(lf.length){const AR=/[\u0600-\u06FF]/,seen=new Set();
+  (C.lib||[]).forEach((x,i)=>{const sid='lib '+(x.id||'#'+i),st=x.step||{};
+   if(!/^lib-(a1|a2|b1|b2|c1)-\d\d$/.test(x.id||''))E(sid,'id must look like lib-a2-01');if(seen.has(x.id))E(sid,'duplicate id');seen.add(x.id);if(C.eps[x.id])E(sid,'id clashes with an episode');
+   if(!LV.includes(x.lvl)||!(x.id||'').startsWith('lib-'+String(x.lvl).toLowerCase()))E(sid,'lvl must match the id');
+   if(!x.title||AR.test(x.title))E(sid,'title must be English');if(!AR.test(x.ar||''))E(sid,'ar (Arabic teaser) missing');if(!(x.mins>=1&&x.mins<=10))E(sid,'mins 1-10');
+   if(st.key)E(sid,'library steps take no key');if(!st.ctx||!st.label)E(sid,'step needs ctx and label');
+   if(st.t==='read'){if(!st.passage||!st.title)E(sid,'passage+title');const n=words(st.passage||''),r=RANGE[x.lvl];if(r&&(n<r[0]*.85||n>r[1]*1.25))W(sid,`passage ${n} words, target ${r[0]}-${r[1]}`);(st.gloss||[]).forEach(g=>{if(!Array.isArray(g)||g.length!==2||!new RegExp('\\b'+String(g[0]).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(st.passage||''))E(sid,'gloss word not in passage: '+g[0])})}
+   else if(st.t==='listen'){if(!Array.isArray(st.lines)||st.lines.length<4||st.lines.length>12)E(sid,'needs 4-12 lines');(st.lines||[]).forEach(l=>{if(!C.cast[l.who])E(sid,'unknown who '+l.who);if(!l.en)E(sid,'line missing en')})}
+   else E(sid,'step must be read or listen');
+   qsCheck(sid,st.qs);if((st.qs||[]).length<3)E(sid,'library texts need 3-4 questions');(st.qs||[]).forEach((q,j)=>{chk(sid+' q'+j,q.opts,q.a);if(!AR.test(q.why||''))E(sid,`q${j} why must be Arabic`)})});
+  console.log(`checked ${(C.lib||[]).length} library texts`)}}
  if(has('c-tests-levels.js'))for(const lv of myTests)(T.levels[lv].items||[]).forEach((x,i)=>x.kind!=='type'&&chk('test '+lv+'#'+i,x.opts,x.a));
  if(has('c-tests.js')){((T.placement||{}).items||[]).forEach((x,i)=>chk('placement#'+i,x.opts,x.a));(T.sets||[]).forEach(st=>(st.items||[]).forEach((x,i)=>chk('set '+st.id+'#'+i,x.opts,x.a)))}
  if(has('c-placebank.js')){const AR=/[\u0600-\u06FF]/,SK=['grammar','vocab','reading','listening'],seen=new Set();(T.placementBank||[]).forEach((x,i)=>{const sid='bank#'+i+' ('+x.lvl+' '+x.skill+')';

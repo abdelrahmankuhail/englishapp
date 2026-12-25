@@ -131,3 +131,15 @@ All of these are OFF inside the six frozen episodes (`l6 l7 a2e5 a2e6 b1e2 b1e3`
 - **End tests** (`c-tests-levels.js`): the first 20 items are choice items and fix the skill mix; extra items form the pool a sitting draws from. Typed items `{kind:'type',skill,ar,stem?,answer,good,re?,hints?,why}` may only come after the first 20; a sitting uses at most `typed` of them (default 3). Answers are shown at the end, not after each item.
 - **Placement**: a level that ends on 3 or 4 of 6 gets four more items before the 60% rule is applied.
 - Regression cases: `tools/cases/<slice>.json` (see `tools/grade-tests.js`).
+
+## Library (`js/c-lib-<lvl>.js`)
+Extra graded reading and listening for one season. It is listed under the season's episodes, in content order, and the learner picks freely. A text is one sitting: it gives 10 points, feeds the reading/listening skill profile, and never enters spaced review.
+```js
+window.CONTENT=window.CONTENT||{};CONTENT.lib=CONTENT.lib||[];
+CONTENT.lib.push({id:'lib-a2-01',lvl:'A2',title:'English title',ar:'Arabic one-line teaser',mins:3,
+ step:{t:'read',ctx:'Arabic line that sets the scene',label:'Arabic label',title:'English title',passage:'…',gloss:[['word','معنى']],qs:[{q,opts,a,why}×3–4]}});
+```
+- `step` is a normal `read` or `listen` step (same fields and length ranges as in episodes, top of the range is fine) without `key`.
+- Topics: everyday life the learner cares about (work, money, phones, food, travel, family, health, small stories with a twist). Not a retelling of an episode. Vocabulary: at most 4–6 words above the season's level, each in `gloss`.
+- Questions: at least one about the main idea or purpose and one inference; none answerable by matching a word.
+- Validate with `node tools/validate.js js/c-lib-a2.js`.

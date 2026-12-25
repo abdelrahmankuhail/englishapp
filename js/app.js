@@ -3,6 +3,7 @@
 const C=window.CONTENT||{eps:{},art:{},cast:{},tests:{}};
 const $=s=>document.querySelector(s);
 const view=$('#view'),go=$('#go'),act=$('#act'),bar=$('#bar'),nav=$('#nav'),track=$('#track'),sheet=$('#sheet'),shT=$('#shT'),shM=$('#shM'),shB=$('#shB'),shX=$('#shX'),shC=$('#shC'),shI=$('#shI'),shR=$('#shR'),rd=$('#rd'),toastEl=$('#toast'),qd=$('#qd'),fx=$('#fx');
+view.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.arq');if(b)sayAr(b.dataset.ar)});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const E=t=>`<span class="en" lang="en">${t}</span>`;
 /* [[English]] is isolated left-to-right; a bare English question or exclamation inside Arabic text gets the same, so its ? or ! stays on its right */
@@ -77,7 +78,11 @@ const EPS=C.eps;
 /* grammar lessons: each quiz becomes a pseudo-episode so missed items join spaced review */
 const GR=((C.grammar||{}).lessons||[]).filter(L=>L&&L.id&&Array.isArray(L.quiz)&&L.quiz.length);
 const GEPS={};GR.forEach((L,n)=>{GEPS[L.id]={id:L.id,section:'grammar',lvl:L.lvl,n:n+1,title:L.ar,steps:L.quiz.map((q,i)=>q.kind==='type'?Object.assign({},q,{t:'type',key:L.id+'#'+i,label:L.ar,ctx:'من درس «'+L.ar+'».',say:(q.ar||'اكتب الجملة بالإنجليزية:')+' [['+q.stem+']]',ok:q.why,hint0:q.hint0||'تذكّر القاعدة من درس «'+L.ar+'» وحاول مرة أخرى.'}):Object.assign({},q,{t:'gq',key:L.id+'#'+i,label:L.ar,hint:'تذكّر القاعدة من درس «'+L.ar+'» وفكّر مرة أخرى.'}))}});
-const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),EP=id=>own(EPS,id)?EPS[id]:own(GEPS,id)?GEPS[id]:undefined;
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+/* library: extra graded reading and listening for a season. One text per sitting, outside the path, never in spaced review. */
+const LIB={};(C.lib||[]).forEach((x,n)=>{if(x&&x.id&&x.step&&!own(EPS,x.id))LIB[x.id]={id:x.id,section:'lib',lvl:x.lvl,n:n+1,title:x.title||x.step.title||'',ar:x.ar||'',kind:x.step.t,mins:x.mins||3,steps:[Object.assign({},x.step,{key:'lib'})]}});
+const libOf=lv=>Object.values(LIB).filter(x=>x.lvl===lv);
+const EP=id=>own(EPS,id)?EPS[id]:own(GEPS,id)?GEPS[id]:own(LIB,id)?LIB[id]:undefined;
 const LVL=['A1','A2','B1','B2','C1'];
 const lvOf=e=>LVL.includes(e.lvl)?e.lvl:'A1';
 const listOf=(sec,lv)=>Object.values(EPS).filter(e=>(e.section||'adult')===sec&&(!lv||lvOf(e)===lv)).sort((a,b)=>a.n-b.n);
@@ -341,7 +346,12 @@ function skillOf(s){if(!s)return null;const t=s.t;
 function mark(key,ok,label){if(key&&!(key in st.first)){st.first[key]=ok;st.labels[key]=label;const k=skillOf(curS());if(k){P.sk[k].push(ok?1:0);P.sk[k]=P.sk[k].slice(-20)}}}
 function queueReview(s){if(s.review||st.mode==='review')return;const last=st.steps[st.steps.length-1],pos=last&&last.t==='chat'?st.steps.length-1:st.steps.length;if(pos>st.i)st.steps.splice(pos,0,Object.assign({},s,{review:true}))}
 const RVT={recall:'مراجعة بلا خيارات: استدعِ الجملة من ذاكرتك.',medium:'مراجعة بالسمع هذه المرة: استمع قبل أن تقرأ.',transfer:'موقف جديد باللغة نفسها التي تعلّمتها.'};
-const ctxH=s=>`<p class="ctx">${s.review?IC.spark:IC.pin}<span>${s.review?(st.mode==='review'?(s.gen?'موقف جديد باللغة نفسها: ':s._rv==='transfer'?RVT.transfer+' ':(RVT[s._rv]||'مراجعة: هل تتذكرها؟')+' ')+(s.gen||s.t==='recall'?fmt(s.ctx):''):'عادت إليك من قبل. هل تتذكرها؟'):fmt(s.ctx)}</span></p>`;
+/* children who cannot read yet can hear the Arabic instruction, where the device has an Arabic voice */
+const arVoice=()=>{try{return 'speechSynthesis' in window?speechSynthesis.getVoices().find(v=>/^ar([-_]|$)/i.test(v.lang))||null:null}catch(e){return null}};
+const arText=s=>[s.ctx,s.q,s.say&&hasArabic(s.say)?s.say:''].filter(Boolean).map(x=>String(x).replace(/[.،!؟\s]+$/,'')).join('. ').replace(/\[\[[^\]]*\]\]/g,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+function sayAr(t){const v=arVoice();if(!v||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+const arqH=s=>st.mode==='kids'&&!s.review&&arVoice()&&arText(s)?`<button class="arq" type="button" data-ar="${esc(arText(s))}" aria-label="استمع إلى التعليمات بالعربية">${IC.spk}</button>`:'';
+const ctxH=s=>`<p class="ctx">${s.review?IC.spark:IC.pin}<span>${s.review?(st.mode==='review'?(s.gen?'موقف جديد باللغة نفسها: ':s._rv==='transfer'?RVT.transfer+' ':(RVT[s._rv]||'مراجعة: هل تتذكرها؟')+' ')+(s.gen||s.t==='recall'?fmt(s.ctx):''):'عادت إليك من قبل. هل تتذكرها؟'):fmt(s.ctx)}</span>${arqH(s)}</p>`;
 const promptH=(who,html)=>/^[^A-Za-z\u0600-\u06FF]*[\u0600-\u06FF]/.test(String(html).replace(/<[^>]*>/g,''))?`<p class="tsk">${html}</p>`:`<div class="prompt">${who?`<span class="av">${person(who,'',true)}</span>`:''}<p dir="auto">${html}</p></div>`;
 function picked(cb){view.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;view.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');SFX.tap();cb(+b.dataset.o)}))}
 function reveal(a,p){view.querySelectorAll('.opt').forEach(b=>{const n=+b.dataset.o;b.disabled=true;b.setAttribute('aria-pressed','false');if(n===a){b.classList.remove('out');b.classList.add('right');if(!b.querySelector('.mk'))b.insertAdjacentHTML('beforeend',`<span class="mk">${IC.okb}</span>`)}else if(n===p)b.classList.add('wrong')})}
@@ -451,8 +461,8 @@ function recapOf(ep){
   .map(([s,idx])=>Object.assign({},s,{key:'rc:'+s.key,_lid:prev.id,_idx:idx,_rv:'recap',recap:true,ctx:'استرجاع سريع من الحلقة السابقة. '+(s.ctx||'')}));
 }
 function startLesson(id,o){
- const ep=EPS[id];if(!ep)return;
- st=Object.assign(st,{view:'lesson',mode:ep.section==='kids'?'kids':'story',lid:id,i:0,steps:[...((o||{}).norecap?[]:recapOf(ep)),...ep.steps.map((s,idx)=>Object.assign({},s,{_idx:idx}))],xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,ret:null,t0:Date.now()});ui={};
+ const ep=own(EPS,id)?EPS[id]:LIB[id];if(!ep)return;
+ st=Object.assign(st,{view:'lesson',mode:ep.section==='kids'?'kids':'story',lid:id,i:0,steps:[...((o||{}).norecap||ep.section==='lib'?[]:recapOf(ep)),...ep.steps.map((s,idx)=>Object.assign({},s,{_idx:idx}))],xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,ret:null,t0:Date.now()});ui={};
  TL.ev('ls',{id,n:ep.steps.length,m:{rep:P.done[id]?1:0}});
  $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
 }
@@ -552,6 +562,9 @@ function pathH(sec,lv,force){
   return `<button class="nd ${cls}" type="button" data-l="${l.id}" style="top:${i*NH}px;left:calc(50% + ${x(i)}px)" aria-label="${word} ${l.n}: ${esc(l.title)}${d?'، أنجزتها':now?'، التالية':''}"><span class="c">${now&&sec==='kids'?zuzu('jump'):now?person(l.n%2?(l.hero||{}).left||'a':(l.hero||{}).right||'b','',true):d?IC.check:`<span dir="ltr">${l.n}</span>`}</span><span class="nl"><small>${now?'التالية · ':''}${word} ${l.n}</small>${esc(l.title)}</span></button>`}).join('')}</div>`};
 }
 function bindPath(){view.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>startLesson(b.dataset.l)))}
+const libH=lv=>{const L=libOf(lv);if(!L.length)return'';const d=L.filter(x=>P.done[x.id]).length;
+ return `<h2 class="sec">مكتبة الموسم: قراءة واستماع</h2><p class="hint">نصوص قصيرة إضافية بمستوى هذا الموسم. اختر ما يعجبك، فلا ترتيب لها ولا مراجعة. أنهيت ${d} من ${L.length}.</p>
+ <div class="libl">${L.map(x=>`<button class="ep libc${P.done[x.id]?' dn':''}" type="button" data-l="${x.id}"><span class="gn">${x.kind==='listen'?IC.spk:I3('book')}</span><span class="etx"><span class="k">${x.kind==='listen'?'استماع':'قراءة'} · ${x.mins} دقائق${P.done[x.id]?' · أنجزته':''}</span><span class="et en" lang="en" dir="ltr">${esc(x.title)}</span>${x.ar?`<span class="ee">${esc(x.ar)}</span>`:''}</span></button>`).join('')}</div>`};
 T.story=()=>{
  const lv=curSeason(),SN=SEASON[lv]||SEASON.A1,ss=seasons();
  const {next,html}=pathH('adult',lv);if(!next){view.innerHTML='<p class="note">لا توجد حلقات.</p>';act.hidden=true;return}
@@ -572,8 +585,8 @@ T.story=()=>{
  ${due?`<button type="button" class="rvb" data-q="review"><span class="qi">${I3('review')}</span><span class="gt"><b>المراجعة</b><small>${qn(due)} للمراجعة اليوم</small></span></button>`:''}
  ${!P.level&&fresh?`<p class="note">تعرف بعض الإنجليزية؟ <button class="lnk" type="button" id="toPl" style="padding:6px 2px;min-height:0;position:relative">حدّد مستواك أولاً</button></p>`:''}
  <h2 class="sec">حلقات الموسم</h2>${html}
- ${endBox}${lockBox}
- ${K.length?`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 10 سنوات</span><span class="ee">${dK} من ${K.length} مغامرة</span></span></button>`:''}
+ ${endBox}${libH(lv)}${lockBox}
+ ${K.length?`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 9 سنوات</span><span class="ee">${dK} من ${K.length} مغامرة</span></span></button>`:''}
  ${privH()}`;
  bindPath();bindSnd();bindThm();bindPv();
  view.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.s;if(unlocked(l)){P.season=l;save();T.story();return}
@@ -593,7 +606,7 @@ T.kids=()=>{
  const html=part('A1',k1,'المستوى الأول · مبتدئ','')+part('A2',k2,'المستوى الثاني · أساسي',a1Done?'جمل أطول، وكلام عن الأمس والغد، ومقارنات بسيطة.':'يُفضَّل أن ينهي الطفل مغامرات المستوى الأول أولاً، لكن المستوى الثاني مفتوح لمن يعرف الأساسيات.');
  view.innerHTML=`<div class="top">${chipsH()}<span class="tbtn">${thmH()}${sndH()}</span></div>
  <div class="khero"><span class="kz">${zuzu('wave')}</span><div class="kb"><b>أهلاً يا بطل!</b><span>${P.done[next.id]?'أعد':'هيّا نبدأ'} المغامرة ${next.n}: ${esc(next.title)}</span></div></div>
- <div class="season"><span class="k">للأطفال من 6 إلى 10 سنوات</span><h1>العب وتعلّم مع زيد ومنى</h1><p class="sub">كلمات بالصور والصوت، بلا قراءة طويلة. يُفضَّل أن يجلس أحد الوالدين مع الطفل في المرة الأولى.</p></div>
+ <div class="season"><span class="k">للأطفال من 6 إلى 9 سنوات</span><h1>العب وتعلّم مع زيد ومنى</h1><p class="sub">كلمات بالصور والصوت، بلا قراءة طويلة. يُفضَّل أن يجلس أحد الوالدين مع الطفل في المرة الأولى.</p></div>
  ${html}
  <button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`;
  bindPath();bindSnd();bindThm();
@@ -654,7 +667,7 @@ W.show=()=>{
  <div class="wopts">
  <button class="wo pri" type="button" id="wNew"><span class="wi">${I3('book')}</span><span class="wt"><b>أبدأ من الصفر</b><small>الحلقة ${first.n}: ${esc(first.title)}</small></span></button>
  ${pl?`<button class="wo" type="button" id="wPl"><span class="wi">${I3('test')}</span><span class="wt"><b>أعرف بعض الإنجليزية</b><small>اختبار يحدد مستواك ويفتح لك الموسم المناسب. ينتهي مبكراً إذا اتضح مستواك.</small></span></button>`:''}
- ${K.length?`<button class="wo" type="button" id="wKids"><span class="wi">${zuzu('wave')}</span><span class="wt"><b>أريدها لطفلي</b><small>مغامرات بالصور والصوت، من 6 إلى 10 سنوات</small></span></button>`:''}
+ ${K.length?`<button class="wo" type="button" id="wKids"><span class="wi">${zuzu('wave')}</span><span class="wt"><b>أريدها لطفلي</b><small>مغامرات بالصور والصوت، من 6 إلى 9 سنوات</small></span></button>`:''}
  </div>
  ${privH()}`;
  bindSnd();bindThm();bindPv();act.hidden=true;
@@ -772,7 +785,7 @@ T.me=()=>{
   ${(()=>{const gp=GR.filter(g=>(P.gram[g.id]||0)>=6).length;return `<div class="kv"><span>دروس القواعد المجتازة</span><b dir="ltr">${gp} / ${GR.length}</b></div><div class="meter"><i style="width:${GR.length?gp/GR.length*100:0}%"></i></div>`})()}
   <div class="kv"><span>المستوى المقدَّر</span><b>${P.level?(P.level==='pre'?'دون A1':esc(P.level)):'لم يُحدَّد'}</b></div></div>
  ${adult.filter(l=>P.done[l.id]).length?`<div class="box"><h3>ما صرت تستطيعه</h3><ul class="skills">${adult.filter(l=>P.done[l.id]).flatMap(l=>l.skills||[]).map(([a,e])=>`<li>${IC.okb}<span><b>${esc(a)}</b><span class="en" lang="en">${esc(e)}</span></span></li>`).join('')}</ul></div>`:''}
- ${kids.length?(P.aud==='kids'?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 10 سنوات</span><span class="ee">${dK} من ${kids.length} مغامرة</span></span></button>`):''}
+ ${kids.length?(P.aud==='kids'?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 9 سنوات</span><span class="ee">${dK} من ${kids.length} مغامرة</span></span></button>`):''}
  ${TL.on()?'<button class="lnk" type="button" id="meR" style="align-self:center">أبلغ عن مشكلة</button><button class="lnk" type="button" data-pv style="align-self:center">الخصوصية وبيانات الاستخدام</button>':''}
  <button class="lnk" type="button" id="reset" style="align-self:center;color:var(--err)">مسح تقدمي على هذا الجهاز</button>`;
  bindPv();if($('#meR'))$('#meR').addEventListener('click',()=>openReport(false));
@@ -1363,9 +1376,9 @@ function finish(){
    if(un[s._ik]&&!(s._ik in st.first)){const it=P.items[s._ik];if(it)it.due=addDays(1);return}
    schedule(s._lid,s._idx,st.first[s._ik]!==false)}});
  }else{
-  st.xp+=20;
-  const ep=curL(),seenIdx=new Set();
-  ep.steps.forEach((s,idx)=>{if(s.key&&s.t!=='chat'&&s.t!=='speak'&&s.t!=='write'&&!seenIdx.has(idx)){seenIdx.add(idx);const ok=st.first[s.key]!==false;const it=P.items[st.lid+':'+idx];if(!it||!ok)schedule(st.lid,idx,ok)}});
+  const ep=curL(),seenIdx=new Set(),lib=ep.section==='lib';
+  st.xp+=lib?10:20;
+  ep.steps.forEach((s,idx)=>{if(!lib&&s.key&&s.t!=='chat'&&s.t!=='speak'&&s.t!=='write'&&!seenIdx.has(idx)){seenIdx.add(idx);const ok=st.first[s.key]!==false;const it=P.items[st.lid+':'+idx];if(!it||!ok)schedule(st.lid,idx,ok)}});
   const prev=P.done[st.lid]||{};P.done[st.lid]={xp:Math.max(st.xp,prev.xp||0),acc:Math.max(acc,prev.acc||0)};
  }
  touchStreak();bankXp(st.xp,true);save();
@@ -1382,6 +1395,13 @@ R.done=()=>{
   ${r.miss.length?`<div class="box"><h3>سيعود إليك غداً</h3><ul class="miss">${[...new Set(r.miss)].map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`;
   setGo('العودة');ui.check=()=>openTab('review');return;
  }
+ if(curL().section==='lib'){const L=curL(),rest=libOf(L.lvl).filter(x=>!P.done[x.id]),nx=rest[0];
+  view.innerHTML=`<div class="win"><div class="tro">${IC.trophy}</div><span class="k">${L.kind==='listen'?'أنهيت الاستماع':'أنهيت القراءة'}</span><h1 class="en" lang="en" dir="ltr">${esc(L.title)}</h1><b class="bigxp" dir="ltr">+${st.xp}</b></div>
+  <div class="stats"><div class="stat">${IC.target}<b>${r.acc}%</b><span>صحيح من أول محاولة</span></div><div class="stat">${IC.star}<b>${libOf(L.lvl).filter(x=>P.done[x.id]).length} / ${libOf(L.lvl).length}</b><span>من مكتبة ${E(L.lvl)}</span></div></div>
+  <p class="note">القراءة والاستماع الكثيران أسرع طريق لتثبيت ما تعلّمته. نص واحد في اليوم يكفي.</p>
+  <button class="lnk" type="button" id="back" style="align-self:center">العودة إلى القائمة</button>`;
+  $('#back').addEventListener('click',()=>openTab('story'));
+  setGo(nx?'النص التالي':'العودة إلى القائمة');ui.check=()=>nx?startLesson(nx.id):openTab('story');return}
  const L=curL(),sec=L.section||'adult',list=sec==='adult'?listOf(sec,lvOf(L)):listOf(sec),nx=list[list.indexOf(L)+1],soon=(SOON[sec]||[])[0],lt=sec==='adult'&&!nx?levelTest(lvOf(L)):null;
  const fmtD=new Intl.DateTimeFormat('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});
  const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return fmtD.format(d)};
