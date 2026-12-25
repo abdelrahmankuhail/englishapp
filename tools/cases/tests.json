@@ -1,0 +1,462 @@
+{
+ "gram": [
+  [
+   "g-c1-01",
+   12,
+   "have we seen such commitment",
+   true
+  ],
+  [
+   "g-c1-01",
+   12,
+   "Rarely we have seen such commitment from a new team",
+   false
+  ],
+  [
+   "g-c1-01",
+   13,
+   "Under no circumstances must staff share their passwords with anyone",
+   true
+  ],
+  [
+   "g-c1-01",
+   13,
+   "Under no circumstances you should share your password",
+   false
+  ],
+  [
+   "g-c1-02",
+   12,
+   "It was the manager that approved the budget",
+   true
+  ],
+  [
+   "g-c1-02",
+   12,
+   "It was the manager which approved the budget",
+   false
+  ],
+  [
+   "g-c1-02",
+   13,
+   "What we really need is more time, not new equipment",
+   true
+  ],
+  [
+   "g-c1-02",
+   13,
+   "What we need it is more time",
+   false
+  ],
+  [
+   "g-c1-03",
+   12,
+   "finished the report, she went home",
+   true
+  ],
+  [
+   "g-c1-03",
+   12,
+   "Having finish the report, she went home",
+   false
+  ],
+  [
+   "g-c1-03",
+   13,
+   "Not knowing the way, I phoned my colleague",
+   true
+  ],
+  [
+   "g-c1-03",
+   13,
+   "Not knew the way to the office, I called my colleague",
+   false
+  ],
+  [
+   "g-c1-04",
+   12,
+   "said to be very ill",
+   true
+  ],
+  [
+   "g-c1-04",
+   12,
+   "The director is said that he is very ill",
+   false
+  ],
+  [
+   "g-c1-04",
+   13,
+   "The thieves are thought to have left the country last week",
+   true
+  ],
+  [
+   "g-c1-04",
+   13,
+   "The thieves are believed to leave the country last week",
+   false
+  ],
+  [
+   "g-c1-05",
+   12,
+   "did lock",
+   true
+  ],
+  [
+   "g-c1-05",
+   12,
+   "I did locked the door",
+   false
+  ],
+  [
+   "g-c1-05",
+   13,
+   "I really do care about this project",
+   true
+  ],
+  [
+   "g-c1-05",
+   13,
+   "I am care about the project",
+   false
+  ],
+  [
+   "g-c1-06",
+   12,
+   "cannot",
+   true
+  ],
+  [
+   "g-c1-06",
+   12,
+   "don't",
+   false
+  ],
+  [
+   "g-c1-06",
+   13,
+   "I really hope not",
+   true
+  ],
+  [
+   "g-c1-06",
+   13,
+   "I don't hope so",
+   false
+  ],
+  [
+   "g-c1-07",
+   12,
+   "started looking for a new supplier",
+   true
+  ],
+  [
+   "g-c1-07",
+   12,
+   "It's high time you start looking for a new supplier",
+   false
+  ],
+  [
+   "g-c1-07",
+   13,
+   "I would rather you did not smoke here",
+   true
+  ],
+  [
+   "g-c1-07",
+   13,
+   "I'd rather you don't smoke in the office",
+   false
+  ],
+  [
+   "g-c1-08",
+   12,
+   "to have changed his mind",
+   true
+  ],
+  [
+   "g-c1-08",
+   12,
+   "The client seems that he has changed his mind",
+   false
+  ],
+  [
+   "g-c1-08",
+   13,
+   "Prices will probably go up next year",
+   true
+  ],
+  [
+   "g-c1-08",
+   13,
+   "Prices are likely rise next year",
+   false
+  ]
+ ],
+ "end": [
+  [
+   "A1",
+   36,
+   "She goes to university by bus every day.",
+   true
+  ],
+  [
+   "A1",
+   36,
+   "go",
+   false
+  ],
+  [
+   "A1",
+   37,
+   "Nice to meet you",
+   true
+  ],
+  [
+   "A1",
+   37,
+   "see",
+   false
+  ],
+  [
+   "A1",
+   38,
+   "Could I have a cup of tea, please?",
+   true
+  ],
+  [
+   "A1",
+   38,
+   "I want tea",
+   false
+  ],
+  [
+   "A1",
+   39,
+   "Excuse me, where's the bus station?",
+   true
+  ],
+  [
+   "A1",
+   39,
+   "Where the bus station?",
+   false
+  ],
+  [
+   "A2",
+   36,
+   "We ate fish",
+   true
+  ],
+  [
+   "A2",
+   36,
+   "eated",
+   false
+  ],
+  [
+   "A2",
+   37,
+   "I have a sore throat",
+   true
+  ],
+  [
+   "A2",
+   37,
+   "pain",
+   false
+  ],
+  [
+   "A2",
+   38,
+   "Where did you go?",
+   true
+  ],
+  [
+   "A2",
+   38,
+   "Where you went after the party?",
+   false
+  ],
+  [
+   "A2",
+   39,
+   "I am going to see my parents next month",
+   true
+  ],
+  [
+   "A2",
+   39,
+   "I going to visit my family",
+   false
+  ],
+  [
+   "B1",
+   36,
+   "The old bridge was built in 1890",
+   true
+  ],
+  [
+   "B1",
+   36,
+   "built",
+   false
+  ],
+  [
+   "B1",
+   37,
+   "benefit",
+   true
+  ],
+  [
+   "B1",
+   37,
+   "advance",
+   false
+  ],
+  [
+   "B1",
+   38,
+   "I have been working in customer service for three years",
+   true
+  ],
+  [
+   "B1",
+   38,
+   "I work in customer service for three years",
+   false
+  ],
+  [
+   "B1",
+   39,
+   "I will send the invoice today",
+   true
+  ],
+  [
+   "B1",
+   39,
+   "I send you the invoice today",
+   false
+  ],
+  [
+   "B2",
+   36,
+   "She must have read the email",
+   true
+  ],
+  [
+   "B2",
+   36,
+   "must read",
+   false
+  ],
+  [
+   "B2",
+   37,
+   "while",
+   true
+  ],
+  [
+   "B2",
+   37,
+   "however",
+   false
+  ],
+  [
+   "B2",
+   38,
+   "I wish I'd checked the file first",
+   true
+  ],
+  [
+   "B2",
+   38,
+   "I wish I checked the file",
+   false
+  ],
+  [
+   "B2",
+   39,
+   "I was wondering whether you could check my report before Friday",
+   true
+  ],
+  [
+   "B2",
+   39,
+   "I was wondering if could you look at my report before Friday",
+   false
+  ],
+  [
+   "C1",
+   36,
+   "did we realize",
+   true
+  ],
+  [
+   "C1",
+   36,
+   "we realised",
+   false
+  ],
+  [
+   "C1",
+   37,
+   "The sudden resignation of the director surprised the whole team",
+   true
+  ],
+  [
+   "C1",
+   37,
+   "resign",
+   false
+  ],
+  [
+   "C1",
+   38,
+   "What new arrivals really need is somebody to talk to",
+   true
+  ],
+  [
+   "C1",
+   38,
+   "What newcomers need most it is someone to talk to",
+   false
+  ],
+  [
+   "C1",
+   39,
+   "You might consider shortening the introduction a little",
+   true
+  ],
+  [
+   "C1",
+   39,
+   "You must cut the introduction",
+   false
+  ],
+  [
+   "A1",
+   38,
+   "I would like a cup of tea please",
+   true
+  ],
+  [
+   "A1",
+   39,
+   "where can I find the bus station",
+   true
+  ],
+  [
+   "B1",
+   39,
+   "I will send it today",
+   true
+  ],
+  [
+   "B1",
+   39,
+   "I send it today",
+   false
+  ]
+ ]
+}

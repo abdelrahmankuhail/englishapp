@@ -117,7 +117,7 @@ Each file pushes objects into `CONTENT.grammar.lessons`. Validate with `node too
 - `EPGRAM` in js/app.js links an episode to one lesson (shown on the episode's done screen). No lesson is locked.
 
 ## Placement bank (js/c-placebank.js)
-`CONTENT.tests.placementBank=[{lvl,skill,stem,opts[4],a,why,passage?,say?}]`. Together with `CONTENT.tests.placement.items` it forms the bank (20 per level). `plDraw()` in app.js draws per level 2 grammar, 2 vocab, 1 reading, 1 listening (topped up from the level pool if a skill is short). Scoring: a level passes at ≥60%; one failed level is tolerated if the next two pass. Run `node tools/validate.js js/c-placebank.js`.
+`CONTENT.tests.placementBank=[{lvl,skill,stem,opts[4],a,why,passage?,say?}]`. Together with `CONTENT.tests.placement.items` it forms the bank (at least 20 per level: grammar 8, vocab 6, listening 2, reading 4). `plDraw()` in app.js draws per level 2 grammar, 2 vocab, 1 reading, 1 listening (topped up from the level pool if a skill is short). Scoring: a level passes at ≥60%; one failed level is tolerated if the next two pass. Run `node tools/validate.js js/c-placebank.js`.
 
 ## Audit fixes (Dec 2026): new fields and one new step
 All of these are OFF inside the six frozen episodes (`l6 l7 a2e5 a2e6 b1e2 b1e3`): the engine ignores them there, and their content must not be edited.

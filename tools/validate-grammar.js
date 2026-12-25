@@ -32,7 +32,7 @@ G.forEach((L,i)=>{const at=(L&&L.id)||('#'+i);n++;
    if(/_{2,}/.test(x.stem||'')===false&&!/\?$|:$/.test((x.stem||'').trim()))w(z+' stem has no blank ___ and is not a question');
   });
   if(Math.max(...cnt)>4)w('answer position skew '+cnt.join(','));}
- const txt=JSON.stringify(L);if(/\[\[[^\]]*[؀-ۿ][^\]]*\]\]/.test(txt))e('[[ ]] must wrap English only');
+ const txt=JSON.stringify(L);if(/\[\[(?!")[^\]]*[؀-ۿ][^\]]*\]\]/.test(txt))e('[[ ]] must wrap English only');
 });
 console.log(`lessons ${n}, quiz items ${q}`);
 if(warn.length)console.log('WARN\n'+warn.join('\n'));
