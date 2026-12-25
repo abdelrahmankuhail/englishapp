@@ -96,7 +96,8 @@ const KEY='english-platform-v1';
 /* Step keys by position as they were before the Dec 2026 audit edits. Review items are stored as episode:index, so progress saved
    before that (no `sv`) is moved to wherever the same key sits now; an item whose step is gone is dropped. */
 const IDX0={"l7":",p,,s,m,b,d,w,k,,","l8":",,p,m,d,b,w,q,k,,x","a2e1":",,m,l,p,d,b,w,k,","a2e2":",,m,p,r,d,b,w,k,","a2e3":",,m,p,d,r,b,w,k,","a2e4":",,l,p,d,m,b,w,k,","a2e5":",,m,p,d,r,b,w,k,","a2e6":",,m,p,l,d,b,w,k,,","a2e7":",,m,d,r,p,b,w,q,k,","a2e8":",,m,r,d,p,b,w,k,x","l3":",,p,m,s,d,b,w,k,","l4":",,p,m,s,d,b,w,k,","l5":",,p,m,s,d,b,w,k,","l6":",,p,m,s,d,b,w,k,","b1e1":",,l,m,,b,w,,k,","b1e2":",p,r,m,,,b,w,k,","b1e3":",l,,,b,w,,k,,,x","b1e4":",,l,m,,b,w,d,q,k,","b1e5":",r,,m,,b,d,w,k,","b1e6":",p,r,m,,b,w,,k,","b1e7":",l,,m,,b,w,d,k,","b1e8":",,r,m,,b,w,d,x,","b2e1":",,r,m,d,b,w,,","b2e2":",,l,m,w,b,d,,","b2e3":",,l,m,w,b,d,,","b2e4":",,r,m,w,b,d,,","b2e5":",,l,m,b,w,,,","b2e6":",,r,m,w,b,d,,","b2e7":",,l,m,w,b,d,,","b2e8":",,r,m,,d,b,w,x","c1e1":",,l,m,,d,b,w,","c1e2":",,r,m,d,b,w,,x","c1e3":",,l,m,b,w,d,,","c1e4":",,r,m,b,w,d,,","c1e5":",,r,m,d,,b,w,","c1e6":",,l,m,,d,b,w,","c1e7":",m,l,,d,b,w,,x","c1e8":",,r,m,d,b,w,,x","l1":",m,p,d,b,s,w,k,","l2":",,p,m,d,b,s,w,k,","k1":"p,p2,,p3,s,m,b,k","k2":"p,p2,p3,,p4,m,b,k","k3":"p,p2,,p3,p4,m,b,k","k4":",p,p2,p3,s,m,b,k","k5":"p,p2,,p3,s,m,b,k","k6":"p,p2,,p3,s,m,b,k","k7":"p,p2,,p3,s,m,b,k","k8":"p,p2,,p3,s,m,b,k","k9":"p,p2,,p3,,p4,s,m,b,k","k10":"p,p2,,p3,p4,s,m,b,b2,k","k11":"p,p2,,s,p3,p4,m,b,b2,k","k12":"p,p2,,p3,p4,s,m,b,b2,k","k13":",p,p2,p3,p4,s,m,b,b2,k","k14":"p,p2,,p3,p4,p5,s,m,b,k","k15":"p,p2,,p3,p4,s,m,b,b2,k","k16":"p,p2,p3,,p4,p5,s,m,b,k"};
-const idxNow=(lid,i)=>{const o=IDX0[lid];if(!o||!EPS[lid])return i;const k=o.split(',')[i];return k?EPS[lid].steps.findIndex(s=>s.key===k):-1};
+const MOVED={l8:'l9'}; /* the he/she half of l8 became l9: its steps kept their keys */
+const idxNow=(lid,i)=>{const o=IDX0[lid];if(!o||!EPS[lid])return [lid,i];const k=o.split(',')[i];if(!k)return [lid,-1];let j=EPS[lid].steps.findIndex(s=>s.key===k);if(j<0&&EPS[MOVED[lid]]){lid=MOVED[lid];j=EPS[lid].steps.findIndex(s=>s.key===k)}return [lid,j]};
 const ld=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
 const today=()=>ld(new Date());
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ld(d)};
@@ -109,7 +110,7 @@ try{
   P.xp=+o.xp||0;P.done=o.done&&typeof o.done==='object'?o.done:{};P.streak=+o.streak||0;P.last=typeof o.last==='string'?o.last:'';
   const D=/^\d{4}-\d{2}-\d{2}$/,obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
   P.items={};P.hold={};const src=[...(obj(o.items)?Object.values(o.items):[]),...(obj(o.hold)?Object.values(o.hold):[])];
-  for(const v of src)if(obj(v)&&typeof v.lid==='string'&&/^[\w-]{1,40}$/.test(v.lid)&&Number.isInteger(v.idx)&&v.idx>=0&&D.test(v.due)){if(!(o.sv>=2)){v.idx=idxNow(v.lid,v.idx);if(v.idx<0)continue}const k=v.lid+':'+v.idx,it={lid:v.lid,idx:v.idx,box:Math.max(0,Math.min(5,Math.floor(+v.box)||0)),due:v.due};
+  for(const v of src)if(obj(v)&&typeof v.lid==='string'&&/^[\w-]{1,40}$/.test(v.lid)&&Number.isInteger(v.idx)&&v.idx>=0&&D.test(v.due)){if(!(o.sv>=2)){const m=idxNow(v.lid,v.idx);v.lid=m[0];v.idx=m[1];if(v.idx<0)continue}const k=v.lid+':'+v.idx,it={lid:v.lid,idx:v.idx,box:Math.max(0,Math.min(5,Math.floor(+v.box)||0)),due:v.due};
    if(EP(v.lid)){if(EP(v.lid).steps[v.idx]&&(!P.items[k]||P.items[k].due>it.due))P.items[k]=it}
    else if(Object.keys(P.hold).length<2000&&!P.hold[k])P.hold[k]=it}
   P.level=['pre','A1','A2','B1','B2','C1'].includes(o.level)?o.level:null;P.tests=obj(o.tests)?o.tests:{};
@@ -692,7 +693,7 @@ T.grammar=()=>{
  bindSnd();bindThm();act.hidden=true;
 };
 const G={};
-const EPGRAM={l1:'g-a1-01',l2:'g-a1-01',l3:'g-a1-05',l4:'g-a1-07',l5:'g-a1-06',l8:'g-a1-02',
+const EPGRAM={l1:'g-a1-01',l2:'g-a1-01',l3:'g-a1-05',l4:'g-a1-07',l5:'g-a1-06',l8:'g-a1-02',l9:'g-a1-02',
  a2e1:'g-a2-01',a2e2:'g-a2-06',a2e3:'g-a2-09',a2e4:'g-a1-09',a2e7:'g-a2-11',a2e8:'g-a2-06',
  b1e1:'g-b1-01',b1e4:'g-b1-11',b1e5:'g-a2-10',b1e6:'g-b1-05',b1e7:'g-b1-06',b1e8:'g-b1-07',
  b2e1:'g-b2-10',b2e2:'g-b1-03',b2e3:'g-b2-06',b2e5:'g-b2-03',b2e6:'g-c1-04',b2e7:'g-b2-10',b2e8:'g-b2-10',
