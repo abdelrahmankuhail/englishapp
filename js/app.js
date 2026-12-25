@@ -816,7 +816,7 @@ R.reply=R.guess=s=>{
  <div class="scene${ART[s.who]?' art':''}"${ART[s.who]&&st.mode!=='kids'?bgS(curL()):''}><div class="bubs" id="bubs"><div class="bub"><div class="say-row"><button class="play sm" type="button" id="sp" aria-label="استمع إلى ${esc(nameOf(s.who))}">${IC.spk}</button>${aud?'<span class="sub">استمع، ثم أجب من السمع.</span>':`<span class="en" lang="en">${esc(s.en)}</span>`}</div></div></div><div class="who" id="who">${person(s.who,s.mood)}</div></div>
  ${aud?'<div class="center"><button class="lnk" type="button" id="shw">أظهر النص (تُحسب إجابتك بمساعدة)</button></div>':''}
  <h2 class="q">${fmt(esc(s.q||(en?'ما الرد المناسب؟':'ماذا يعني؟')))}</h2>
- <div class="opts">${ui.order.map(n=>`<button class="opt" type="button" aria-pressed="false" data-o="${n}">${en?E(esc(s.opts[n])):esc(s.opts[n])}</button>`).join('')}</div>`;
+ <div class="opts">${ui.order.map(n=>`<button class="opt" type="button" aria-pressed="false" data-o="${n}">${en||!hasArabic(s.opts[n])?E(esc(s.opts[n])):esc(s.opts[n])}</button>`).join('')}</div>`;
  $('#sp').addEventListener('click',()=>say(s.en,1,s.who));if(!ui.heard0){ui.heard0=true;say(s.en,1,s.who)}
  const shw=$('#shw');if(shw)shw.addEventListener('click',()=>{if(!ui.tries)ui.helped=true;ui.shown=true;ui.pick=null;render()});
  picked(n=>{ui.pick=n;setGo('تحقق',true)});setGo('تحقق',false);
@@ -910,7 +910,7 @@ R.clarify=s=>{
 R.match=s=>{
  if(!ui.A){ui.A=shuffle(s.pairs.map((_,n)=>n));ui.B=shuffle(s.pairs.map((_,n)=>n));ui.ok=[];ui.miss=0;ui.sel={}}
  view.innerHTML=`${ctxH(s)}<h2 class="q">${fmt(esc(s.q||'طابق كل عبارة بمعناها'))}</h2>
- <div class="match"><div class="col">${ui.A.map(n=>`<button class="tile ar" type="button" data-side="ar" data-n="${n}" aria-pressed="false"${s.pairs[n][2]?` aria-label="${esc(s.pairs[n][1])}"`:''}>${s.pairs[n][2]?`<span class="mpic">${art(s.pairs[n][2])}</span>`:esc(s.pairs[n][1])}</button>`).join('')}</div>
+ <div class="match"><div class="col">${ui.A.map(n=>`<button class="tile ar" type="button" data-side="ar" data-n="${n}" aria-pressed="false"${s.pairs[n][2]?` aria-label="${esc(s.pairs[n][1])}"`:''}>${s.pairs[n][2]?`<span class="mpic">${art(s.pairs[n][2])}</span>`:hasArabic(s.pairs[n][1])?esc(s.pairs[n][1]):E(esc(s.pairs[n][1]))}</button>`).join('')}</div>
  <div class="col" dir="ltr">${ui.B.map(n=>`<button class="tile" type="button" lang="en" data-side="en" data-n="${n}" aria-pressed="false">${esc(s.pairs[n][0])}</button>`).join('')}</div></div>
  <p class="hint">${s.pairs.some(x=>x[2])?'اضغط على الكلمة الإنجليزية لتسمعها.':'اضغط على العبارة الإنجليزية لتسمعها.'}</p>`;
  view.querySelectorAll('.match .tile').forEach(b=>b.addEventListener('click',()=>{
@@ -1021,6 +1021,9 @@ R.type=s=>{
   if(typeOk(s,raw)){const first=ui.tries===0;mark(s.key,first,s.label);say(s.answer);
    const tip=/\bim\b/i.test(raw)?`<br>تذكير: تُكتب ${E("I'm")} بفاصلة عليا.`:dropApos(raw)?'<br>تذكير: الصيغ المختصرة تُكتب بفاصلة عليا، كما في الإجابة أعلاه.':'';
    tin.disabled=true;good(first,`${E(esc(s.answer))}<br>${fmt(s.ok)}${tip}`);return}
+  /* a hint marked soft: the sentence is correct English but not the form being practised; the first such answer costs nothing */
+  const soft=!ui.soft&&!hasArabic(raw)&&(s.hints||[]).find(h=>h[2]&&rx(h[0]).test(v));
+  if(soft){ui.soft=1;feedback('try','جملة سليمة، لكن المطلوب صيغة أخرى',fmt(soft[1]),{btn:'جرّب مرة أخرى',next:()=>{tin.focus();tin.select()}});return}
   ui.tries++;mark(s.key,false,s.label);breakCombo();
   if(ui.tries===1)feedback('try',pickOne(TRY),typeHint(s,v,raw),{btn:'جرّب مرة أخرى',next:()=>{tin.focus();tin.select()}});
   else{tin.disabled=true;const back=!s.review&&st.mode!=='review';if(back)queueReview(s);
@@ -1090,8 +1093,8 @@ function scripted(bot,stage,text,lvl){
  if(place&&!m&&ui.tries===0){const w=v.split(' ').find(x=>NAT[x]);if(w)return{correct:false,advance:false,reply:`${cap(w)}! And which country are you from?`,reply_ar:`${cap(w)}! ومن أي بلد أنت؟`,hint_ar:`المعنى صحيح: [[I'm ${cap(w)}]] تذكر الجنسية. المطلوب هنا اسم البلد بعد [[from]]: [[I'm from ${NAT[w]}.]]`}}
  if(m&&capt&&open&&!place&&raw.some(x=>NONNAME.has(x)))return again('Sorry? What\'s your name?','عفواً؟ ما اسمك؟','بعد [[I\'m]] هنا نذكر الاسم، مثل [[I\'m Ali.]]');
  /* stage.bad: the errors this episode teaches against get their own hint instead of praise */
- for(const [re,h] of (stage.bad||[]))if(rx(re).test(v))return again('Almost. Check the form and try again.','قريب. راجع الصيغة ثم حاول مرة أخرى.',h);
- const minW=Math.max(stage.min||0,{B1:4,B2:5,C1:6}[lvl]||0);
+ for(const [re,h,soft] of (stage.bad||[]))if(rx(re).test(v))return soft?Object.assign(again('Good sentence. Now say it with the form you are practising.','جملة سليمة. قلها الآن بالصيغة التي تتدرب عليها.',h),{soft:true}):again('Almost. Check the form and try again.','قريب. راجع الصيغة ثم حاول مرة أخرى.',h);
+ const minW=stage.min!=null?stage.min:{B1:4,B2:5,C1:6}[lvl]||0; /* a stage's own minimum replaces the level's, so a short question can pass a 'you ask' stage */
  if(m&&(capt||!m[1])&&n>=minW){
   const c=capt.split(' ').map((w,i)=>ACR[w]||(LOWER.has(w)||(i>0&&NAMELOW.has(w))?w:cap(w))).join(' ');let reply=stage.reply.split('$1').join(c),reply_ar=(stage.reply_ar||'').split('$1').join(c);
   if(stage.topic&&!rx(stage.topic).test(v))return again("That's a good sentence, but it doesn't answer my question.",'جملة سليمة، لكنها لا تجيب عن سؤالي.','جملتك سليمة، لكنها خارج موضوع السؤال. '+(stage.hint||('مثلاً: '+ex)));
@@ -1168,14 +1171,14 @@ async function learnerSays(s,text){
  if(r.correct){const first=ui.tries===0;let a=won(stage,first),tot=a.total;
   for(const [x] of extra){const b=won(x,true);tot+=b.total;a=b.tier?b:a}
   ui.log.push({who:'coach',good:true,ar:`${extra.length?'ممتاز! أنجزت '+(extra.length+1)+' خطوات في رسالة واحدة':first?praise():'رائع! صحّحتها بنفسك'} +${tot}${a.msg?' · '+a.msg:''}`});if(r.note_ar)ui.log.push({who:'coach',ar:r.note_ar});(a.tier?SFX.combo:SFX.ok)();if(a.tier===5)confetti(50)}
- else{mark('c-'+stage.id,false,stage.label);if(ui.tries===0)breakCombo();if(r.hint_ar)ui.log.push({who:'coach',ar:r.hint_ar})}
+ else{if(!r.soft){mark('c-'+stage.id,false,stage.label);if(ui.tries===0)breakCombo()}if(r.hint_ar)ui.log.push({who:'coach',ar:r.hint_ar})}
  let reply=r.reply,reply_ar=r.reply_ar||'';
  if(r.advance){ui.si++;ui.tries=0;
   for(const [x,r2] of extra){ui.si++;if(r2){reply=r.reply.replace(/[?]\s*$/,'.')+' '+r2.reply;reply_ar=(r.reply_ar||'')+' '+(r2.reply_ar||'');r=Object.assign({},r,{reply,reply_ar})}}
  }else ui.tries++;
  const last=extra.length?extra[extra.length-1][0]:stage;
  ui.log.push({who:'t',en:reply,ar:reply_ar});
- if(r.advance&&last.after&&ui.si<bot.stages.length)ui.log.push({who:'coach',ar:last.after});
+ if(r.advance&&last.after&&(ui.si<bot.stages.length||!frozenNow()))ui.log.push({who:'coach',ar:last.after});
  drawChat();say(reply,1,bot.who);
  if(ui.si>=bot.stages.length){progress(st.i+1);setGo(st.mode==='kids'?'أنهِ المغامرة':'أنهِ الحلقة',true)}
 }

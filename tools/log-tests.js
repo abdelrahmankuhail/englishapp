@@ -43,21 +43,21 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
   ok(evs(p,'wel').some(x=>x.r==='new'),'welcome choice logged: new');
   const ls=evs(p,'ls')[0];ok(ls&&ls.id==='l1'&&ls.n>0,'lesson start logged with episode id');
   ok(p._other.length===0,'no request to any host but the log and the fonts: '+p._other.slice(0,3).join(' '));
-  await p.evaluate(()=>__T.jump('l1',6));await p.waitForTimeout(200);
+  const ti=await p.evaluate(()=>{const i=CONTENT.eps.l1.steps.findIndex(x=>x.t==='type');__T.jump('l1',i);return i});await p.waitForTimeout(200);
   await p.fill('#tin','my phone is wrong answer');await p.click('#go');await p.waitForTimeout(250);
   ok(await p.locator('#shR').isVisible(),'report link shows under a wrong answer');
   await flush(p);
-  const st=evs(p,'step').find(x=>x.id==='l1'&&x.i===6);ok(st&&st.st==='type'&&st.r==='try'&&st.x==='my phone is wrong answer','typed answer logged with step, result and text: '+JSON.stringify(st||{}));
+  const st=evs(p,'step').find(x=>x.id==='l1'&&x.i===ti);ok(st&&st.st==='type'&&st.r==='try'&&st.x==='my phone is wrong answer','typed answer logged with step, result and text: '+JSON.stringify(st||{}));
   // report from the sheet carries the step and the answer
   await p.click('#shR');await p.waitForTimeout(150);ok(await p.locator('#rd').evaluate(d=>d.open),'report dialog opens');
   await p.fill('#rdx','my answer is right');await p.click('#rdS');await p.waitForTimeout(300);
-  const rp=evs(p,'rep')[0];ok(rp&&rp.id==='l1'&&rp.i===6&&rp.x==='my answer is right'&&JSON.parse(rp.m).ans==='my phone is wrong answer','report sent with step, text and the answer: '+JSON.stringify(rp||{}));
+  const rp=evs(p,'rep')[0];ok(rp&&rp.id==='l1'&&rp.i===ti&&rp.x==='my answer is right'&&JSON.parse(rp.m).ans==='my phone is wrong answer','report sent with step, text and the answer: '+JSON.stringify(rp||{}));
   await p.click('#shB');await p.waitForTimeout(150);
   // right answer on an option step
-  await p.evaluate(()=>__T.jump('l1',2));await p.waitForTimeout(200);
+  const pi=await p.evaluate(()=>{const i=CONTENT.eps.l1.steps.findIndex(x=>x.t==='pick');__T.jump('l1',i);return i});await p.waitForTimeout(200);
   const ans=await p.evaluate(()=>{const s=__T.state();return s.i});
   await p.locator('.opt').first().click();await p.click('#go');await p.waitForTimeout(250);await flush(p);
-  const s2=evs(p,'step').find(x=>x.i===2);ok(s2&&s2.st==='pick'&&['ok','try'].includes(s2.r)&&s2.x,'option step logged with the chosen option text: '+(s2&&s2.r));
+  const s2=evs(p,'step').find(x=>x.i===pi);ok(s2&&s2.st==='pick'&&['ok','try'].includes(s2.r)&&s2.x,'option step logged with the chosen option text: '+(s2&&s2.r));
   await p.locator('#shB').click().catch(()=>{});
   await p.click('#quit');await p.click('#qLeave');await p.waitForTimeout(300);await flush(p);
   const lq=evs(p,'lq')[0];ok(lq&&lq.id==='l1'&&Number.isInteger(lq.i),'quit logged with episode and position');
@@ -71,7 +71,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
   await p.click('[data-tl="0"]');await p.waitForTimeout(300);
   ok(await p.evaluate(()=>localStorage.getItem('english-platform-tl'))==='off','opt-out saved');
   ok(evs(p,'opt').some(x=>x.r==='off'),'opt-out itself is the last event');
-  const n=p._got.length;await p.click('#pvB');await p.waitForTimeout(200);await p.evaluate(()=>__T.jump('l1',6));await p.waitForTimeout(150);
+  const n=p._got.length;await p.click('#pvB');await p.waitForTimeout(200);await p.evaluate(()=>__T.jump('l1',CONTENT.eps.l1.steps.findIndex(x=>x.t==='type')));await p.waitForTimeout(150);
   await p.fill('#tin','zzz');await p.click('#go');await p.waitForTimeout(200);await flush(p);
   ok(p._got.length===n,'after opt-out nothing more is sent');
   await p.click('#shR');await p.fill('#rdx','still broken');await p.click('#rdS');await p.waitForTimeout(300);
@@ -86,7 +86,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
  // 3 kids: results only, no text
  {const p=await mk();await load(p);await p.click('#wKids');await p.waitForTimeout(250);
   const kid=await p.evaluate(()=>Object.values(window.CONTENT.eps).find(e=>e.section==='kids').id);
-  await p.evaluate(id=>__T.jump(id,0),kid);await p.waitForTimeout(250);
+  await p.evaluate(id=>__T.jump(id,CONTENT.eps[id].steps.findIndex(x=>['pick','reply','guess'].includes(x.t))),kid);await p.waitForTimeout(250);
   await p.locator('.opt').first().click();await p.click('#go');await p.waitForTimeout(250);
   ok(!(await p.locator('#shR').isVisible()),'kids: no report link');
   await flush(p);const ks=evs(p,'step').filter(x=>x.id===kid);
