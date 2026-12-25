@@ -41,6 +41,7 @@ for(const id of mine){const e=C.eps[id];
  if(e.hero){if((e.hero.b1||'').length>16)W(id,'hero.b1 > 16 chars');if((e.hero.b2||'').length>18)W(id,'hero.b2 > 18 chars');[e.hero.left,e.hero.right].forEach(w=>{if(w&&!C.cast[w])E(id,'hero unknown cast '+w)})}
  const keys=new Set();
  (e.steps||[]).forEach((s,i)=>{const sid=`${id}#${i}(${s.t})`;
+  if(e.section==='kids'){if(s.t==='guess')E(sid,'kids: no text guess steps; use a picture pick');if(/\[\[/.test((s.ctx||'')+(s.q||'')))E(sid,'kids: no English inside ctx or q (it is read aloud in Arabic)');if(i===0&&s.t!=='present')W(sid,'kids: an adventure opens with picture cards (present)');if(String(s.ctx||'').trim().split(/\s+/).filter(Boolean).length>8)W(sid,'kids: ctx longer than 8 words')}
   if(!s.ctx)E(sid,'missing ctx');
   if(s.who&&!C.cast[s.who])E(sid,'unknown who '+s.who);
   if(s.key){if(keys.has(s.key))E(sid,'duplicate key '+s.key);keys.add(s.key)}

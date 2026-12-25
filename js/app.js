@@ -1271,12 +1271,12 @@ R.write=s=>{
   const miss=(s.checks||[]).filter(([re])=>!rx(re).test(v)).map(c=>c[1]),fz=frozenNow();
   /* padding with one repeated word is not a text */
   if(!fz&&new Set(v.split(' ').filter(w=>/[a-z]/.test(w))).size<Math.max(6,Math.ceil(s.min*.45)))miss.unshift('نصك يكرر الكلمات نفسها. اكتب جملاً حقيقية بمفردات متنوعة.');
-  if(copiedFrom(v,norm(s.prompt+' '+(s.task||''))))miss.unshift('معظم نصك منقول من نص المهمة. اكتب الرسالة بكلماتك أنت: الأفكار نفسها، والصياغة لك.');
+  if(copiedFrom(v,copySrc(s)))miss.unshift('معظم نصك منقول من نص المهمة. اكتب الرسالة بكلماتك أنت: الأفكار نفسها، والصياغة لك.');
   const len=n<s.min?`نصك ${n} كلمة، والمطلوب ${s.min} على الأقل. أضف تفصيلاً أو مثالاً.`:n>s.max?`نصك ${n} كلمة، والحد الأعلى ${s.max}. احذف ما يكرر الفكرة.`:'';
   let g=null,tried=false;
   if(smp&&!hasArabic(text)){tried=true;ui.busy=true;upd();try{g=await gradeWriting(s,text)}catch(e){if(e&&e.code==='not_granted'){smp=null;tried=false}g=null}ui.busy=false}
   if(hasArabic(text)){ui.res=`<p>${IC.info} اكتب بالإنجليزية من فضلك.</p>`;ui.edit=true;render();return}
-  const cp=copiedFrom(v,norm(s.prompt+' '+(s.task||''))),pass=!cp&&(g?g.pass&&!len:!len&&!miss.length);
+  const cp=copiedFrom(v,copySrc(s)),pass=!cp&&(g?g.pass&&!len:!len&&!miss.length);
   /* the grader was asked but gave no verdict: the result is undecided, not a fail */
   const unsure=tried&&!g&&!cp;
   const first=!ui.tried;if(!unsure){ui.tried=true;if(first)mark(s.key,pass,s.label)}
@@ -1335,6 +1335,8 @@ R.rush=s=>{
  if(R0.round===0)intro();else if(R0.round===1&&R0.i>=N)intro();else item();
 };
 /* share of the learner's 4-word sequences found in the task text (ETS scores copied responses 0) */
+/* what a written answer must not be lifted from: the task text and, outside the frozen episodes, the episode's own reading and listening texts */
+function copySrc(s){let t=s.prompt+' '+(s.task||'');const e=!frozenNow()&&st.lid&&EP(st.lid);if(e)for(const x of e.steps){if(x.passage)t+=' '+x.passage;if(x.t==='listen'&&x.lines)t+=' '+x.lines.map(l=>l.en).join(' ')}return norm(t)}
 function copiedFrom(v,src){const w=v.split(' ').filter(Boolean);if(w.length<8)return false;const S=new Set(),g=[];const sw=src.split(' ');for(let k=0;k+3<sw.length;k++)S.add(sw.slice(k,k+4).join(' '));for(let k=0;k+3<w.length;k++)g.push(w.slice(k,k+4).join(' '));return g.filter(x=>S.has(x)).length/g.length>=.5}
 /* one rubric for every product: task, clarity and cohesion, language for the level; each 0-2.
    Pass = 5 of 6 with the task fully done. The model only scores; the engine decides the pass. */

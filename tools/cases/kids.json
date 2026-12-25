@@ -1,0 +1,29 @@
+{
+ "speak":[
+  ["k1","k2","Red",true],["k1","k2","red.",true],["k1","k2","read",true],["k1","k2","blue",false],["k1","k2","green",false],
+  ["k1","k","Blue",true],["k1","k","blew",true],["k1","k","red",false],["k1","k","glue",false],
+  ["k2","k2","Five",true],["k2","k2","5",true],["k2","k2","four",false],["k2","k2","nine",false],
+  ["k2","k","One, two, three!",true],["k2","k","1 2 3",true],["k2","k","123",true],["k2","k","one two",false],["k2","k","four five",false],
+  ["k3","k2","Cow",true],["k3","k2","a cow",true],["k3","k2","cat",false],["k3","k2","dog",false],
+  ["k4","k2","Apple",true],["k4","k2","an apple",true],["k4","k2","banana",false],["k4","k2","grapes",false],
+  ["k5","k2","Head",true],["k5","k2","my head",true],["k5","k2","hand",false],["k5","k2","feet",false],
+  ["k6","k2","Cold",true],["k6","k2","I'm cold",true],["k6","k2","hot",false],["k6","k2","coat",false],
+  ["k7","k2","Kitchen",true],["k7","k2","the kitchen",true],["k7","k2","bedroom",false],["k7","k2","garden",false],
+  ["k8","k2","I can jump!",true],["k8","k2","I can jump",true],["k8","k2","I can't jump",false],["k8","k2","I can swim",false],["k8","k2","jump",false],
+  ["k8","k","Yes, I can!",true],["k8","k","yes I can",true],["k8","k","yes I can't",false],["k8","k","no I can't",false],["k8","k","yes",false],
+  ["k17","k2","Six, seven, eight!",true],["k17","k2","6 7 8",true],["k17","k2","678",true],["k17","k2","six seven",false],["k17","k2","one two three",false],
+  ["k17","k","Ten, eleven, twelve!",true],["k17","k","10 11 12",true],["k17","k","101112",true],["k17","k","ten eleven",false],["k17","k","six seven eight",false],
+  ["k9","k2","Milk",true],["k9","k2","some milk",true],["k9","k2","juice",false],["k9","k2","eggs",false],
+  ["k9","k","I'd like some juice, please.",true],["k9","k","juice please",true],["k9","k","I like juice please",true],["k9","k","I'd like some milk, please.",false],["k9","k","I'd like some juice",false],
+  ["k10","k2","Pencil",true],["k10","k2","a pencil",true],["k10","k2","ruler",false],["k10","k2","eraser",false],
+  ["k11","k2","Football",true],["k11","k2","play football",true],["k11","k2","kite",false],["k11","k2","bike",false],
+  ["k12","k2","I brush my teeth.",true],["k12","k2","brush my teeth",true],["k12","k2","I brush my hair",false],["k12","k2","my teeth",false],
+  ["k12","k","Zaid gets up at seven.",true],["k12","k","Zaid gets up at 7",true],["k12","k","he gets up at seven",true],["k12","k","Zaid gets up at eight",false],["k12","k","at seven",false],
+  ["k13","k2","I saw a lion!",true],["k13","k2","I saw lion",true],["k13","k2","I saw a big elephant",false],["k13","k2","a lion",false],
+  ["k13","k","I played football yesterday.",true],["k13","k","I played football",true],["k13","k","yesterday I played football",true],["k13","k","I saw a lion yesterday",false],["k13","k","football",false],
+  ["k14","k2","Elephant",true],["k14","k2","an elephant",true],["k14","k2","mouse",false],["k14","k2","rabbit",false],
+  ["k15","k2","Twenty",true],["k15","k2","20",true],["k15","k2","thirty",false],["k15","k2","twelve",false],
+  ["k16","k2","Plane",true],["k16","k2","a plane",true],["k16","k2","beach",false],["k16","k2","camera",false],
+  ["k16","k","I'm going to swim!",true],["k16","k","I am going to swim",true],["k16","k","I'm gonna swim",true],["k16","k","I'm going to the beach",false],["k16","k","swim",false]
+ ]
+}
