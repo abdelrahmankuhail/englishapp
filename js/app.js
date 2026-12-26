@@ -572,11 +572,11 @@ T.story=()=>{
  const fresh=!Object.keys(P.done).some(k=>(EPS[k]||{}).section!=='kids'),due=dueItems().length;
  const all=listOf('adult',lv),doneN=all.filter(e=>P.done[e.id]).length,lt=levelTest(lv),li=LVL.indexOf(lv),nxt=ss[ss.indexOf(lv)+1];
  const tabs=`<div class="seasons" role="tablist" aria-label="المواسم">${ss.map(l=>`<button type="button" role="tab" data-s="${l}" aria-selected="${l===lv}"${unlocked(l)?'':' class="locked"'}><b dir="ltr">${l}</b><small>${unlocked(l)?esc(SEASON[l][2]):IC.lock}</small></button>`).join('')}</div>`;
- const endBox=lt?`<div class="box endt"><h3>${IC.test.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px"')} اختبار نهاية المستوى ${E(lv)}</h3><p class="sub">${P.passed[lv]?`نجحت فيه (${P.tests[lt.id]}%).${nxt?' '+esc(SEASON[nxt][0])+' مفتوح لك.':''}`:`${lt.items.length} سؤالاً. النجاح بنسبة 70% يفتح ${nxt?esc(SEASON[nxt][0]):'شهادة إتمام المسار'}.${doneN<all.length?` يُفضَّل أن تنهي حلقات الموسم أولاً (${doneN} من ${all.length}).`:''}`}</p><button class="btn${P.passed[lv]?' ghost':''}" type="button" id="toEnd">${P.passed[lv]?'أعد الاختبار':'ابدأ الاختبار'}</button></div>`:'';
+ const endBox=lt?`<div class="box endt"><h3>${IC.test.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px"')} اختبار نهاية الموسم ${E(lv)}</h3><p class="sub">${P.passed[lv]?`نجحت فيه (${P.tests[lt.id]}%).${nxt?' '+esc(SEASON[nxt][0])+' مفتوح لك.':''}`:`${lt.items.length} سؤالاً. النجاح بنسبة 70% يفتح ${nxt?esc(SEASON[nxt][0]):'شهادة إتمام المسار'}.${doneN<all.length?` يُفضَّل أن تنهي حلقات الموسم أولاً (${doneN} من ${all.length}).`:''}`}</p><button class="btn${P.passed[lv]?' ghost':''}" type="button" id="toEnd">${P.passed[lv]?'أعد الاختبار':'ابدأ الاختبار'}</button></div>`:'';
  const lockBox=nxt&&!unlocked(nxt)?`<div class="ep lock" aria-disabled="true"><span class="etx"><span class="k lk">${IC.lock}${esc(SEASON[nxt][0])} · ${E(nxt)}</span><span class="et">${esc(SEASON[nxt][1])}</span><span class="ee">يُفتح عند نجاحك في اختبار نهاية ${E(lv)}، أو باختبار تحديد المستوى.</span></span></div>`:'';
  const newS=lv!=='A1'&&!doneN,K=listOf('kids'),dK=K.filter(l=>P.done[l.id]).length,began=Object.keys(P.done).length>0||P.xp>0;
  const hT=newS?esc(SN[1]):doneN===all.length?`أنهيت حلقات ${esc(SN[0])}`:`الحلقة ${next.n}: ${esc(next.title)}`;
- const hS=newS?esc(SN[3]||''):doneN===all.length?(P.passed[lv]?(nxt&&unlocked(nxt)?`${esc(SEASON[nxt][0])} مفتوح لك.`:'أتممت هذا المستوى.'):'اختبار نهاية المستوى بانتظارك.'):fresh?'قصتك تبدأ هنا: موقف جديد مع سارة وعمر في كل حلقة.':`أنجزت ${doneN} من ${all.length} في ${esc(SN[0])}.`;
+ const hS=newS?esc(SN[3]||''):doneN===all.length?(P.passed[lv]?(nxt&&unlocked(nxt)?`${esc(SEASON[nxt][0])} مفتوح لك.`:'أتممت هذا الموسم.'):'اختبار نهاية الموسم بانتظارك.'):fresh?'قصتك تبدأ هنا: موقف جديد مع سارة وعمر في كل حلقة.':`أنجزت ${doneN} من ${all.length} في ${esc(SN[0])}.`;
  view.innerHTML=`<div class="top">${chipsH()}<span class="tbtn">${thmH()}${sndH()}</span></div>
  <h1 class="sr">القصة</h1>
  ${ss.length>1?tabs:''}
@@ -1418,7 +1418,7 @@ R.done=()=>{
  <div class="win cel${sec==='kids'?' kid':''}"><div class="tro">${IC.trophy}</div><span class="k">أنهيت ${word} ${L.n}</span><h1>${esc(L.title)}</h1><b class="bigxp" dir="ltr">+${st.xp}</b>${fixedMsg?`<p class="sub">${fixedMsg}</p>`:''}<div class="crew">${sec==='kids'?zuzu('cheer'):crewOf(L).map(k=>`<span class="cp">${fullOf(k)}</span>`).join('')}</div></div>
  <div class="box"><h3>ما صرت تستطيعه الآن</h3><ul class="skills">${(L.skills||[]).map(([a,e])=>`<li>${IC.okb}<span><b>${esc(a)}</b><span class="en" lang="en">${esc(e)}</span></span></li>`).join('')}</ul></div>
  ${stats}
- <div class="box tease"><span class="k">${nx?`في ${word} ${nx.n}: ${esc(nx.title)}`:lt?`التالي: اختبار نهاية المستوى ${lvOf(L)}`:soon?'قريباً: '+esc(soon.t):''}</span><p>${esc(L.tease||'')}</p></div>
+ <div class="box tease"><span class="k">${nx?`في ${word} ${nx.n}: ${esc(nx.title)}`:lt?`التالي: اختبار نهاية الموسم ${lvOf(L)}`:soon?'قريباً: '+esc(soon.t):''}</span><p>${esc(L.tease||'')}</p></div>
  <div class="box"><h3>مواعيد المراجعة</h3><ol class="rev">${rev.map(([l,n])=>`<li><i></i><b>${l}</b><span>${esc(day(n))}</span></li>`).join('')}</ol>
   <p class="sub">${r.acc>=80?'أداؤك ممتاز. إن نجحت في مراجعة الغد يصبح الهدف متقناً، لأن الإتقان عندنا يعني النجاح في يومين منفصلين.':'مراجعة الغد ستركز على النقاط التي أخطأت فيها، حتى تثبت في ذاكرتك.'}</p>
   ${r.miss.length?`<p class="sub">نقاط للمراجعة:</p><ul class="miss">${[...new Set(r.miss)].map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}</div>
