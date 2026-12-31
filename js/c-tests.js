@@ -54,8 +54,8 @@ CONTENT.tests.placement={
      why:'التعبير الصحيح هو [[do homework]]. يستخدم [[do]] غالباً مع الواجبات والأعمال، و[[make]] مع صنع شيء جديد.'},
     {lvl:'A2',skill:'listening',say:'Excuse me, the bus to the airport leaves at a quarter past nine, not at nine.',
      stem:'When does the bus leave?',
-     opts:['9:00','8:45','9:15','9:45'],a:2,
-     why:'[[a quarter past nine]] تعني التاسعة وربع (9:15). أما [[a quarter to ten]] فتعني 9:45.'},
+     opts:['9:30','8:45','9:15','9:45'],a:2, /* 9:00 was a trap set by "not at nine": 13 of 14 learners missed the item, C1 finishers included */
+     why:'[[a quarter past nine]] تعني التاسعة وربع (9:15). أما [[a quarter to ten]] فتعني 9:45، و[[half past nine]] تعني 9:30.'},
 
     /* ---------- B1 ---------- */
     {lvl:'B1',skill:'grammar',stem:'I ___ in this city since 2015.',

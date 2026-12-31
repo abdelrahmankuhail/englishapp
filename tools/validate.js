@@ -43,12 +43,13 @@ for(const id of mine){const e=C.eps[id];
  (e.steps||[]).forEach((s,i)=>{const sid=`${id}#${i}(${s.t})`;
   if(e.section==='kids'){if(s.t==='guess')E(sid,'kids: no text guess steps; use a picture pick');if(/\[\[/.test((s.ctx||'')+(s.q||'')))E(sid,'kids: no English inside ctx or q (it is read aloud in Arabic)');if(i===0&&s.t!=='present')W(sid,'kids: an adventure opens with picture cards (present)');if(String(s.ctx||'').trim().split(/\s+/).filter(Boolean).length>8)W(sid,'kids: ctx longer than 8 words')}
   if(!s.ctx)E(sid,'missing ctx');
+  if(s.at!=null&&(typeof s.at!=='number'||!(s.at>0&&s.at<(e.steps||[]).length)||Number.isInteger(s.at)))E(sid,'at must be a non-integer number between two step positions');if(s.at!=null&&['l6','l7','a2e5','a2e6','b1e2','b1e3'].includes(id))E(sid,'frozen episodes keep their step order');
   if(s.who&&!C.cast[s.who])E(sid,'unknown who '+s.who);
   if(s.key){if(keys.has(s.key))E(sid,'duplicate key '+s.key);keys.add(s.key)}
   const opts=s.opts;
   switch(s.t){
    case 'reply':case 'guess':if(!s.en||!Array.isArray(opts)||opts.length!==3)E(sid,'needs en + 3 opts');if(!(s.a>=0&&s.a<3))E(sid,'bad a');break;
-   case 'match':if(!Array.isArray(s.pairs)||s.pairs.length!==4)E(sid,'needs 4 pairs');(s.pairs||[]).forEach(p=>{if(p[2]&&!C.art[p[2]])E(sid,'unknown art '+p[2])});break;
+   case 'match':if(!Array.isArray(s.pairs)||s.pairs.length<4||s.pairs.length>6)E(sid,'needs 4-6 pairs');(s.pairs||[]).forEach(p=>{if(p[2]&&!C.art[p[2]])E(sid,'unknown art '+p[2])});break;
    case 'pick':if(!Array.isArray(opts)||opts.length<2||opts.length>4)E(sid,'2-4 opts');(opts||[]).forEach(o=>{if(!okArt(o.art))E(sid,'unknown art '+o.art)});if(!(s.a>=0&&s.a<(opts||[]).length))E(sid,'bad a');if(!s.en)E(sid,'missing en');break;
    case 'dialog':if(!Array.isArray(s.lines)||s.lines.length<3)E(sid,'needs lines');(s.lines||[]).forEach(l=>{if(!C.cast[l.who])E(sid,'unknown line who '+l.who)});if(!Array.isArray(opts)||opts.length!==3)E(sid,'3 opts');(opts||[]).forEach(o=>{if(!okArt(o.art))E(sid,'unknown art '+o.art)});if(!(s.a>=0&&s.a<3))E(sid,'bad a');break;
    case 'build':{(s.alts||[]).forEach(al=>{const w2=(s.words||[]).slice();if(al===s.answer)E(sid,'alt equals answer');String(al).split(' ').forEach(w=>{const j=w2.indexOf(w);if(j<0)E(sid,'alt word not in words: '+w);else w2.splice(j,1)})});const ws=(s.words||[]).slice();(s.answer||'').split(' ').forEach(w=>{const j=ws.indexOf(w);if(j<0)E(sid,'answer word not in words: '+w);else ws.splice(j,1)});if(!s.show)E(sid,'missing show');if(norm(s.show)!==norm(s.answer))W(sid,'show differs from answer');if(!s.art&&false);if(s.art&&!C.art[s.art])E(sid,'unknown art '+s.art);break}

@@ -32,7 +32,12 @@ const q=await p.evaluate(()=>__T.state().steps.length);ok(q===30,'placement drew
 // answer everything with first option until done
 for(let i=0;i<40;i++){const v=await p.evaluate(()=>__T.state().view);if(v!=='quiz')break;await p.locator('.opt').first().click();await p.click('#go');await p.waitForTimeout(60)}
 s=await S(p);ok(s.view==='qdone'&&s.P.level,'placement finishes with a level: '+(s.P&&s.P.level));
-await p.click('#go');await p.waitForTimeout(300);s=await S(p);ok(s.view==='tab'&&s.cur==='story','after placement: home');
+// the result button opens the first episode of the level; the list stays one tap away
+ok(await p.locator('#toList').isVisible()&&/الحلقة/.test(await p.locator('#go').innerText()),'placement result: the button names an episode, with a link to the list');
+{const lv=s.P.level==='pre'?'A1':s.P.level,want=await p.evaluate(l=>Object.values(CONTENT.eps).filter(e=>(e.section||'adult')==='adult'&&e.lvl===l).sort((a,b)=>a.n-b.n)[0].id,lv);
+await p.click('#go');await p.waitForTimeout(300);const now=await p.evaluate(()=>({v:__T.state().view,lid:__T.state().lid,t:(__T.cur()||{}).t}));
+ok(now.v==='lesson'&&now.lid===want&&now.t==='present','after placement: the first episode of the level opens on its scene ('+now.lid+')');}
+await p.evaluate(()=>{location.hash='#story'});await p.reload();await p.waitForFunction(()=>window.__T);await p.waitForTimeout(250);s=await S(p);ok(s.view==='tab'&&s.cur==='story','back on the story tab after a reload');
 ok(!(await p.locator('#toPl').count()),'placement note hidden once level is known');
 // 4 kids path
 p=await mk();await load(p);await p.click('#wKids');await p.waitForTimeout(300);s=await S(p);

@@ -37,7 +37,7 @@ l3:{id:'l3',n:3,section:'adult'|'kids',title:'…',blurb:'one line',
 ## Step types (each needs ctx = one Arabic line of story context)
 - reply: character says `en`, learner picks the right English answer. `{t:'reply',ctx,q,who,mood,en,opts:[3 English strings],a:0,react:{mood,en,ar},hint,ok}`
 - guess: character says `en`, learner picks Arabic meaning. `{t:'guess',ctx,q,who,mood,en,opts:[3 Arabic],a:0,hint,ok}`
-- match: `{t:'match',ctx,q:'طابق كل عبارة بمعناها',key:'m',label,pairs:[[en,ar]×4],ok}`
+- match: `{t:'match',ctx,q:'طابق كل عبارة بمعناها',key:'m',label,pairs:[[en,ar]×4 to 6],ok}` (4 is the norm; 6 fits a 360×640 screen only with one-word pairs)
 - pick: `{t:'pick',ctx,q,key:'p',label,who,en,opts:[{art,label}] (2–4; label Arabic),a:0,hint,ok, listen:false}` — `listen:true` hides the English text (audio only; for kids).
 - dialog: `{t:'dialog',ctx,q,key:'d',label,lines:[{who,en,ar}×4–6],opts:[{art?,label}×3],a:0,hint,ok,err}`
 - build: `{t:'build',ctx,key:'b',label,who,say,words:[answer words + 1–2 distractors],answer:'words joined by single spaces, no final punctuation',show:'Display form.',hint,ok}`
@@ -131,6 +131,16 @@ All of these are OFF inside the six frozen episodes (`l6 l7 a2e5 a2e6 b1e2 b1e3`
 - **End tests** (`c-tests-levels.js`): the first 20 items are choice items and fix the skill mix; extra items form the pool a sitting draws from. Typed items `{kind:'type',skill,ar,stem?,answer,good,re?,hints?,why}` may only come after the first 20; a sitting uses at most `typed` of them (default 3). Answers are shown at the end, not after each item.
 - **Placement**: a level that ends on 3 or 4 of 6 gets four more items before the 60% rule is applied.
 - Regression cases: `tools/cases/<slice>.json` (see `tools/grade-tests.js`).
+
+## Display order and journey fixes (31 Dec 2026)
+- **`at` (any step, optional, never in a frozen episode):** a non-integer number that says where the step is SHOWN, between the array positions of its neighbours (`at:9.5` shows it after the step at index 9). A step without `at` is shown at its array index. **Never move or delete a step inside `steps`, and add new steps at the end of the array with an `at`:** review items (`lid:idx` in `P.items`) and the usage log (`step` events, field `i`) name a step by its array index. The `lq` (quit) event still carries the display position.
+- **Recap:** shown only when the previous episode was finished on an earlier day (`P.done[id].d`, a `YYYY-MM-DD` date written at finish). A done record without `d` (saved before this change) still gets the recap.
+- **build:** when `words` has more tiles than `answer` has words, the hint line says some words are extra (engine only).
+- **type:** a lowercase `l` typed where the pronoun `I` belongs is still wrong; the feedback names the two letters (engine only).
+- **chat stage `bad`:** a third element `'soft'` marks a sentence that is correct English but not the form practised; it gets the hint and is not counted as an error.
+- **Placement result:** the button starts the first unfinished episode of the placed level; `#toList` opens the episode list.
+- **Placement pool after the move of one item:** A2 grammar 7, B1 grammar 10 (the other cells are unchanged).
+- `tools/order-tests.js` covers all of the above.
 
 ## Library (`js/c-lib-<lvl>.js`)
 Extra graded reading and listening for one season. It is listed under the season's episodes, in content order, and the learner picks freely. A text is one sitting: it gives 10 points, feeds the reading/listening skill profile, and never enters spaced review.

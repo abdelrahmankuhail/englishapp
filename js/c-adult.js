@@ -142,6 +142,8 @@ var JOB_C='doctor|teacher|student|nurse|driver|cook|farmer|pilot|lawyer|dentist|
 var JOB_V='engineer|accountant|employee|officer|electrician|artist|architect|owner|imam|analyst|assistant|agent';
 var COLORS='red|blue|green|yellow|brown|black|white|pink|purple|orange|grey|gray';
 var SPELL_PLEASE=['\\b(?:blease|bleas|pleas|plz|pls|plese|pleaze)\\b','انتبه للتهجئة: [[please]]، وتبدأ بحرف [[p]].'];
+/* a polite refusal on its own: natural after "Anything to eat?" or "Anything else?", but the stage practises ordering */
+var NO_MORE='^(?:no|nope|nothing)(?: (?:thanks|thank you|thank u|i\'m (?:fine|good|ok|okay)))?(?: sam)?$|^(?:that\'s all|that is all|i\'m (?:fine|good|ok|okay))(?: (?:thanks|thank you))?$';
 var CAN_ORDER=['\\bi can (?:have|get)\\b|\\bcan i (?:has|having|to have|had)\\b','ترتيب السؤال: [[Can I have…?]] تأتي [[Can]] قبل [[I]]، وبعدهما [[have]] كما هو.'];
 
 Object.assign(CONTENT.eps,{
@@ -191,7 +193,7 @@ l3:{id:'l3',n:3,section:'adult',lvl:'A1',title:'في المقهى',
   hint:'ابدأ بـ [[one]] أي 1، ثم [[two]] أي 2. وبعدهما: [[four]] 4، [[six]] 6، [[seven]] 7، [[nine]] 9.',
   ok:'مع [[three]] و[[five]] و[[eight]] و[[ten]] صرت تعرف الأرقام العشرة كلها.'},
 
- {t:'pair',ctx:'سام يقول إن القهوة هنا [[cheap]]. انتبه: هذه الكلمة تشبه كلمة أخرى!',q:'استمع وميّز بين الكلمتين',key:'s',label:'ch أم sh؟',
+ {t:'pair',at:9.5,ctx:'سام يقول إن القهوة هنا [[cheap]]. انتبه: هذه الكلمة تشبه كلمة أخرى!',q:'استمع وميّز بين الكلمتين',key:'s',label:'ch أم sh؟',
   words:[{en:'cheap',ar:'رخيص',art:'tag'},{en:'sheep',ar:'خروف',art:'sheep'}],
   tip:'في [[ch]] يضرب طرف اللسان خلف الأسنان العليا أولاً ثم يخرج الهواء: «تْش» معاً، مثل «تشاي» في بعض اللهجات. أما [[sh]] فهو «ش» فقط بلا ضربة. قل «تْشيب» لـ [[cheap]] و«شيب» لـ [[sheep]].'},
 
@@ -252,6 +254,7 @@ l3:{id:'l3',n:3,section:'adult',lvl:'A1',title:'في المقهى',
      hint:'اطلب شيئاً تأكله: كعكة أو شطيرة. جرّب السؤال المهذب الذي تعلّمته.',
      example:'Can I have a cake, please?',after:'دورك الآن: اطلب شيئاً آخر، وهذه المرة بالسؤال [[Can I have…?]]',
      bad:[
+      [NO_MORE,'ردّك طبيعي ومهذب. لكن في هذا التمرين جرّب أن تطلب شيئاً تأكله: [[Can I have a cake, please?]]','soft'],
       ['\\b(?:sandwitch|sandwish|sandwhich|sanwich|sandwch|sandwech|sandwitsh)(?:es)?\\b','قريب جداً! التهجئة: [[sandwich]].'],
       ['\\b(?:cak|kake|keik|kek|cacke)\\b','قريب جداً! التهجئة: [[cake]].'],
       SPELL_PLEASE,
@@ -262,11 +265,16 @@ l3:{id:'l3',n:3,section:'adult',lvl:'A1',title:'في المقهى',
      reply:'Of course! It\'s seven dollars.',reply_ar:'بالتأكيد! المجموع سبعة دولارات.',
      hint:'اطلب شيئاً آخر بالسؤال المهذب، كما طلب عمر الكعكة: [[Can I have a water, too?]]',
      example:'Can I have a water, please?',
-     bad:[CAN_ORDER,['\\bcan (?:have|get)\\b','ينقص [[I]] بعد [[Can]]: [[Can I have…?]]'],SPELL_PLEASE]},
+     bad:[[NO_MORE,'ردّك طبيعي ومهذب. لكن في هذا التمرين جرّب أن تطلب شيئاً آخر: [[Can I have a water, too?]]','soft'],['\\b(?:give|bring) me\\b','[[Give me]] تبدو أمراً جافاً. الألطف: [[Can I have a water, too?]]'],CAN_ORDER,['\\bcan (?:have|get)\\b','ينقص [[I]] بعد [[Can]]: [[Can I have…?]]'],SPELL_PLEASE]},
     {id:'pay',label:'ادفع واشكر سام',accept:'\\b(thank you|thanks|here you are|here u are|here you go|there you go|here it is|here is|here\'s|here are|keep the change)\\b',
      reply:'Thank you! Have a nice day!',reply_ar:'شكراً لك! يوماً سعيداً!',
      hint:'سام قال السعر. أعطه النقود بعبارة مناسبة، أو اشكره.',
-     example:'Here you are. Thank you!',after:'أحسنت! طلبت ودفعت بالإنجليزية وحدك.'}]}}
+     example:'Here you are. Thank you!',after:'أحسنت! طلبت ودفعت بالإنجليزية وحدك.'}]}},
+
+ /* added Dec 2026, shown after the first numbers match (at): the six numbers the ordering step asks for were never practised */
+ {t:'match',at:4.5,ctx:'سام يكمل العدّ. هذه بقية الأرقام حتى عشرة.',q:'طابق كل رقم بمعناه',key:'m2',label:'بقية الأرقام',
+  pairs:[['one','واحد'],['two','اثنان'],['four','أربعة'],['six','ستة'],['seven','سبعة'],['nine','تسعة']],
+  ok:'مع [[three]] و[[five]] و[[eight]] و[[ten]] اكتملت الأرقام العشرة.'}
  ]},
 
 /* ===================== EPISODE 4 ===================== */
@@ -308,7 +316,7 @@ l4:{id:'l4',n:4,section:'adult',lvl:'A1',title:'عائلة وأصدقاء',
   pairs:[['mother','أم'],['father','أب'],['brother','أخ'],['sister','أخت']],
   ok:'[[my]] = ـي (للملكية): [[my mother]] = أمّي، [[my brother]] = أخي.'},
 
- {t:'pair',ctx:'عمر يقول: «[[I have three sisters.]]» لينا تضحك: «[[Tree?]]»',q:'استمع وميّز بين الكلمتين',key:'s',label:'th أم t؟',
+ {t:'pair',at:8.5,ctx:'عمر يقول: «[[I have three sisters.]]» لينا تضحك: «[[Tree?]]»',q:'استمع وميّز بين الكلمتين',key:'s',label:'th أم t؟',
   words:[{en:'three',ar:'ثلاثة',art:'three'},{en:'tree',ar:'شجرة',art:'tree'}],
   tip:'في [[three]] أخرج طرف لسانك قليلاً بين أسنانك وادفع الهواء، تماماً مثل «ث» في «ثلاثة». في [[tree]] يبقى اللسان خلف الأسنان مثل «ت». لا تقل «تري» ولا «سري» لـ [[three]]!'},
 
@@ -423,11 +431,11 @@ l5:{id:'l5',n:5,section:'adult',lvl:'A1',title:'في السوق',
   hint:'استمع إلى الكلمتين بعد [[the]]: اللون، ثم القطعة نفسها.',
   ok:'[[green]] = أخضر، [[dress]] = فستان. ألوان أخرى: [[blue]] أزرق، [[yellow]] أصفر، [[red]] أحمر.',listen:false},
 
- {t:'match',ctx:'نور تُريكما ما في المحل.',q:'طابق كل عبارة بمعناها',key:'m',label:'الملابس',
+ {t:'match',at:2.5,ctx:'نور تُريكما ما في المحل.',q:'طابق كل عبارة بمعناها',key:'m',label:'الملابس',
   pairs:[['shirt','قميص'],['dress','فستان'],['shoes','حذاء'],['bag','حقيبة']],
   ok:'[[shoes]] تأتي بالجمع عادةً لأن الحذاء فردتان: [[These shoes are nice.]]'},
 
- {t:'pair',ctx:'على الحقيبة صورة صغيرة. نور تقول اسمها، فانتبه للصوت القصير والطويل!',q:'استمع وميّز بين الكلمتين',key:'s',label:'i قصيرة أم ee طويلة؟',
+ {t:'pair',at:9.5,ctx:'على الحقيبة صورة صغيرة. نور تقول اسمها، فانتبه للصوت القصير والطويل!',q:'استمع وميّز بين الكلمتين',key:'s',label:'i قصيرة أم ee طويلة؟',
   words:[{en:'ship',ar:'سفينة',art:'ship'},{en:'sheep',ar:'خروف',art:'sheep'}],
   tip:'في [[sheep]] الصوت طويل مثل الياء الممدودة في «شيـــب» والشفتان تبتسمان. في [[ship]] الصوت قصير ومرتخٍ، أقرب إلى كسرة خفيفة. ونفس الفرق في [[this]] (قصير) و[[these]] (طويل)!'},
 
@@ -505,7 +513,12 @@ l5:{id:'l5',n:5,section:'adult',lvl:'A1',title:'في السوق',
      reply:'Thank you! See you soon.',reply_ar:'شكراً لك! أراك قريباً.',
      react:[['^no ','No problem. See you soon!','لا بأس. أراك قريباً!']],
      hint:'وافق على السعر، وأعطِ نور النقود أو اشكرها.',
-     example:'OK. Here you are. Thank you!',after:'رائع! اشتريت شيئاً بالإنجليزية من البداية إلى النهاية.'}]}}
+     example:'OK. Here you are. Thank you!',after:'رائع! اشتريت شيئاً بالإنجليزية من البداية إلى النهاية.'}]}},
+
+ /* added Dec 2026, shown right after the first reply (at): the episode names the colours as a goal but had no step that practises them */
+ {t:'match',at:1.5,ctx:'في المحل ألوان كثيرة. تعرّف عليها قبل أن تختار.',q:'طابق كل لون بمعناه',key:'m2',label:'الألوان',
+  pairs:[['blue','أزرق'],['green','أخضر'],['yellow','أصفر'],['red','أحمر']],
+  ok:'اللون يأتي قبل الشيء: [[a red bag]]، [[a green dress]].'}
  ]},
 
 /* ===================== EPISODE 6 ===================== */
