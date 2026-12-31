@@ -619,7 +619,7 @@ const W={};
 /* ---------- privacy page and problem reports ---------- */
 const voiceCr=()=>CLIPS.size?'<p class="hint">الأصوات المسجّلة مولّدة عبر elevenlabs.io</p>':'';
 const privH=()=>(!TL.on()?'<p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>'
- :`<p class="hint">بلا حساب وبلا إعلانات. ${TL.live()?'نسجّل استخدامك دون اسمك لنحسّن الدروس.':'أوقفتَ إرسال بيانات الاستخدام.'}</p><button class="lnk pvl" type="button" data-pv>ما الذي نسجّله؟</button>`)+voiceCr();
+ :`<p class="hint">بلا حساب وبلا إعلانات. ${TL.live()?'':'أوقفتَ إرسال بيانات الاستخدام. '}<button class="lnk pvi" type="button" data-pv>الخصوصية</button></p>`)+voiceCr();
 function bindPv(){view.querySelectorAll('[data-pv]').forEach(b=>b.addEventListener('click',openPrivacy))}
 function openPrivacy(){st.pback={view:st.view,tab:st.tab};st.view='privacy';ui={};render();view.focus({preventScroll:true})}
 R.privacy=()=>{

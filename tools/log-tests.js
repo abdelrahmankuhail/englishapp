@@ -35,7 +35,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
 
  // 2 with endpoint: open, welcome choice, lesson start, a wrong typed answer with its text, quit
  {const p=await mk();await load(p);
-  ok(/نسجّل استخدامك دون اسمك/.test(await p.locator('#view').innerText()),'welcome tells the learner usage is logged');
+  ok(/بلا حساب وبلا إعلانات\. الخصوصية/.test(await p.locator('#view').innerText()),'welcome carries the small privacy link');
   ok(await p.locator('[data-pv]').isVisible(),'welcome links to the privacy page');
   await p.click('#wNew');await p.waitForTimeout(300);await flush(p);
   const o=evs(p,'open')[0];ok(o&&o.r==='new'&&o.d&&/^[a-z0-9]{12}$/.test(o.d)&&o.s,'open event with an anonymous device number and session');
