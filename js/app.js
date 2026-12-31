@@ -125,13 +125,13 @@ try{
  }
 }catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
-/* ---------- usage log: anonymous events sent to the owner's sheet. Silent when no endpoint is set (js/config.js), inside Claude, or after the learner turns it off ---------- */
+/* ---------- usage log: anonymous events sent to the owner's sheet. Silent when no endpoint is set (js/config.js), inside Claude, when the page is opened from disk (file:), or after the learner turns it off ---------- */
 const TL=(()=>{
  const cfg=window.EP_CONFIG||{},url=typeof cfg.logUrl==='string'&&/^https:\/\/[^\s"'<>]+$/.test(cfg.logUrl)?cfg.logUrl:'';
  const VER='20261217';
  const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null};
  const rid=n=>{const a=new Uint8Array(n);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<n;i++)a[i]=Math.random()*256|0}return Array.from(a,b=>(b%36).toString(36)).join('')};
- const sid=rid(10),on=!!url&&!window.claude;let q=[],timer=0,errs=0;
+ const sid=rid(10),on=!!url&&!window.claude&&location.protocol!=='file:';let q=[],timer=0,errs=0;
  const live=()=>on&&ls('english-platform-tl')!=='off';
  const did=()=>{let d=ls('english-platform-did');if(!d||!/^[a-z0-9]{12}$/.test(d)){d=rid(12);ls('english-platform-did',d)}return d};
  const cut=(s,n=200)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,n);
