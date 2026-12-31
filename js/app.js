@@ -477,10 +477,11 @@ function render(){
  if(v==='privacy'){R.privacy();return}
  openTab(homeTab());
 }
-/* retrieval before new material: two production steps of the previous episode come back first (never in the frozen episodes) */
+/* retrieval before new material: two production steps of the previous episode come back first (never in the frozen episodes),
+   and only if the learner finished that episode: someone placed in a season by a test has not seen it */
 function recapOf(ep){
  if((ep.section||'adult')!=='adult'||FROZEN.has(ep.id)||ep.norecap)return [];
- const lv=lvOf(ep),L=listOf('adult',lv),k=L.indexOf(ep),pl=LVL[LVL.indexOf(lv)-1],prev=k>0?L[k-1]:pl?listOf('adult',pl).slice(-1)[0]:null;if(!prev)return [];
+ const lv=lvOf(ep),L=listOf('adult',lv),k=L.indexOf(ep),pl=LVL[LVL.indexOf(lv)-1],prev=k>0?L[k-1]:pl?listOf('adult',pl).slice(-1)[0]:null;if(!prev||!P.done[prev.id])return [];
  return shuffle(prev.steps.map((s,idx)=>[s,idx]).filter(([s])=>s.key&&(s.t==='build'||s.t==='type'))).slice(0,2)
   .map(([s,idx])=>Object.assign({},s,{key:'rc:'+s.key,_lid:prev.id,_idx:idx,_rv:'recap',recap:true,ctx:'استرجاع سريع من الحلقة السابقة. '+(s.ctx||'')}));
 }

@@ -1,4 +1,4 @@
-/* Entry test for a locked season: tapping a locked level offers ten questions of that level; a pass opens it, a fail changes nothing. Run: node tools/gate-tests.js */
+/* Entry test for a locked season: tapping a locked level offers ten questions of that level; a pass opens it, a fail changes nothing. Also: no warm-up from an episode the learner never finished. Run: node tools/gate-tests.js */
 const {chromium}=require('playwright');
 const path=require('path');
 const U='file://'+path.resolve(__dirname,'../index.html');
@@ -47,6 +47,15 @@ await p.click('#go');await p.waitForTimeout(300);s=await S();ok(s.view==='tab'&&
 // 6 it survives a reload, and an open level no longer asks for a test
 await load();s=await S();ok(s.sel==='B1'&&s.locked==='B2,C1','after a reload: still on B1');
 await p.click('.seasons [data-s=A2]');await p.waitForTimeout(200);s=await S();ok(!s.dlg&&s.sel==='A2','an open level switches at once, no dialog');
+// 7 the first episode of a season reached by a test opens without the warm-up from an episode the learner never studied
+const openEp=async id=>{await load();await p.click(`.seasons [data-s=${id.slice(0,2).toUpperCase()}]`).catch(()=>{});await p.waitForTimeout(150);await p.click(`[data-l="${id}"]`);await p.waitForTimeout(300);
+ return p.evaluate(()=>{const c=__T.cur();return{t:c.t,recap:!!c.recap,txt:document.querySelector('#view').innerText}})};
+let e1=await openEp('b1e1');
+ok(!e1.recap&&!/استرجاع سريع/.test(e1.txt),'B1 reached by a test: episode 1 starts with its own first step, no warm-up ('+e1.t+')');
+// once the previous episode is finished, the warm-up comes back
+await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('english-platform-v1'));const last=Object.values(CONTENT.eps).filter(e=>(e.section||'adult')==='adult'&&e.lvl==='A2').sort((a,b)=>a.n-b.n).pop();P.done[last.id]={xp:10,acc:100};localStorage.setItem('english-platform-v1',JSON.stringify(P))});
+e1=await openEp('b1e1');
+ok(e1.recap&&/استرجاع سريع/.test(e1.txt),'previous episode finished: the warm-up opens the episode');
 ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
 console.log(`${pass} passed, ${fail} failed`);await b.close();process.exit(fail?1:0);
 })();
