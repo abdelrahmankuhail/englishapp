@@ -1,0 +1,17 @@
+{
+  "name": "منصة تعلم الإنجليزية",
+  "short_name": "الإنجليزية",
+  "description": "تعلّم الإنجليزية للناطقين بالعربية بقصة مسلسلة، من A1 حتى C1، مع قسم للأطفال.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F0FF",
+  "theme_color": "#6D4AFF",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
