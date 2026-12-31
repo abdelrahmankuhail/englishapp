@@ -165,15 +165,15 @@ const TL=(()=>{
   report(o){if(!on)return false;const x={t:Date.now(),d:live()?did():'',s:sid,e:'rep',a:P.aud==='kids'?'kids':'adult',id:cut(o.id,48),st:cut(o.st,12),x:cut(o.x,500)};if(Number.isFinite(o.i))x.i=o.i;if(o.m)try{x.m=JSON.stringify(o.m).slice(0,600)}catch(e){}send([x],false);return true},
   first(){let t=ls('english-platform-t0');if(!t||!/^\d{4}-\d{2}-\d{2}$/.test(t)){t=new Date().toISOString().slice(0,10);ls('english-platform-t0',t)}return Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(t))/864e5)}};
 })();
-/* ---------- Microsoft Clarity: session recordings for the owner (id in js/config.js). It follows the usage-log switch, and never runs in the kids section (owner decision of 31 Dec 2026: Clarity is not meant for pages aimed at children) ---------- */
+/* ---------- Microsoft Clarity: session recordings for the owner (id in js/config.js). It follows the usage-log switch. It runs in the kids section only when the config sets clarityKids (the owner turned it on, on 31 Dec 2026, after being told that Clarity is not meant for pages aimed at children) ---------- */
 const CL=(()=>{
- const c=window.EP_CONFIG||{},id=typeof c.clarity==='string'&&/^[a-z0-9]{6,24}$/.test(c.clarity)?c.clarity:'';let up=false;
+ const c=window.EP_CONFIG||{},id=typeof c.clarity==='string'&&/^[a-z0-9]{6,24}$/.test(c.clarity)?c.clarity:'';let up=false;const kidsOk=c.clarityKids===true;
  const SS=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}return null};
  const sec=l=>(EPS[l]||{}).section==='kids';
  /* true on every screen that belongs to the kids section, and in a review that holds kids items */
- const kid=()=>{const v=st.view;if(v==='tab')return st.tab==='kids'||(P.aud==='kids'&&!['story','grammar','tests'].includes(st.tab));
+ const kid=()=>{if(kidsOk)return false;const v=st.view;if(v==='tab')return st.tab==='kids'||(P.aud==='kids'&&!['story','grammar','tests'].includes(st.tab));
   return P.aud==='kids'||st.mode==='kids'||((v==='lesson'||v==='done')&&(sec(st.lid)||(st.steps||[]).some(x=>x&&sec(x._lid))))};
- return{id,up:()=>up,
+ return{id,kids:kidsOk,up:()=>up,
   /* one-shot after the reload that follows the off switch: reopen the privacy page the learner was on */
   back(){if(SS('english-platform-pv')){SS('english-platform-pv',null);return true}return false},
   /* called on every screen change. A loaded tag cannot be switched off with certainty, so the page reloads without it:
@@ -181,7 +181,7 @@ const CL=(()=>{
   sync(){
    if(!id)return;
    if(up){const k=kid();if(!TL.live()||k){if(k)SS('english-platform-ncl','1');else SS('english-platform-pv','1');save();location.reload()}return}
-   if(!TL.live()||SS('english-platform-ncl')||kid()||st.view==='welcome'||st.view==='privacy')return;
+   if(!TL.live()||(!kidsOk&&(SS('english-platform-ncl')||kid()||st.view==='welcome'))||st.view==='privacy')return;
    up=true;
    (function(w,d,a,r,i,t,y){w[a]=w[a]||function(){(w[a].q=w[a].q||[]).push(arguments)};t=d.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=d.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,'clarity','script',id);
   }};
@@ -596,7 +596,7 @@ T.story=()=>{
  const all=listOf('adult',lv),doneN=all.filter(e=>P.done[e.id]).length,lt=levelTest(lv),li=LVL.indexOf(lv),nxt=ss[ss.indexOf(lv)+1];
  const tabs=`<div class="seasons" role="tablist" aria-label="المواسم">${ss.map(l=>`<button type="button" role="tab" data-s="${l}" aria-selected="${l===lv}"${unlocked(l)?'':' class="locked"'}><b dir="ltr">${l}</b><small>${unlocked(l)?esc(SEASON[l][2]):IC.lock}</small></button>`).join('')}</div>`;
  const endBox=lt?`<div class="box endt"><h3>${IC.test.replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px"')} اختبار نهاية الموسم ${E(lv)}</h3><p class="sub">${P.passed[lv]?`نجحت فيه (${P.tests[lt.id]}%).${nxt?' '+esc(SEASON[nxt][0])+' مفتوح لك.':''}`:`${lt.items.length} سؤالاً. النجاح بنسبة 70% يفتح ${nxt?esc(SEASON[nxt][0]):'شهادة إتمام المسار'}.${doneN<all.length?` يُفضَّل أن تنهي حلقات الموسم أولاً (${doneN} من ${all.length}).`:''}`}</p><button class="btn${P.passed[lv]?' ghost':''}" type="button" id="toEnd">${P.passed[lv]?'أعد الاختبار':'ابدأ الاختبار'}</button></div>`:'';
- const lockBox=nxt&&!unlocked(nxt)?`<div class="ep lock" aria-disabled="true"><span class="etx"><span class="k lk">${IC.lock}${esc(SEASON[nxt][0])} · ${E(nxt)}</span><span class="et">${esc(SEASON[nxt][1])}</span><span class="ee">يُفتح عند نجاحك في اختبار نهاية ${E(lv)}، أو باختبار تحديد المستوى.</span></span></div>`:'';
+ const lockBox=nxt&&!unlocked(nxt)?`<div class="ep lock" aria-disabled="true"><span class="etx"><span class="k lk">${IC.lock}${esc(SEASON[nxt][0])} · ${E(nxt)}</span><span class="et">${esc(SEASON[nxt][1])}</span><span class="ee">يُفتح عند نجاحك في اختبار نهاية ${E(lv)}، أو باختبار دخول قصير: اضغط ${E(nxt)} في الأعلى.</span></span></div>`:'';
  const newS=lv!=='A1'&&!doneN,K=listOf('kids'),dK=K.filter(l=>P.done[l.id]).length,began=Object.keys(P.done).length>0||P.xp>0;
  const hT=newS?esc(SN[1]):doneN===all.length?`أنهيت حلقات ${esc(SN[0])}`:`الحلقة ${next.n}: ${esc(next.title)}`;
  const hS=newS?esc(SN[3]||''):doneN===all.length?(P.passed[lv]?(nxt&&unlocked(nxt)?`${esc(SEASON[nxt][0])} مفتوح لك.`:'أتممت هذا الموسم.'):'اختبار نهاية الموسم بانتظارك.'):fresh?'قصتك تبدأ هنا: موقف جديد مع سارة وعمر في كل حلقة.':`أنجزت ${doneN} من ${all.length} في ${esc(SN[0])}.`;
@@ -613,7 +613,7 @@ T.story=()=>{
  ${privH()}`;
  bindPath();bindSnd();bindThm();bindPv();
  view.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.s;if(unlocked(l)){P.season=l;save();T.story();return}
-  ui.reset=false;ui.openLv=l;$('#qdt').textContent=`${SEASON[l][0]} مغلق`;$('#qdm').textContent=`يُفتح بالنجاح في اختبار نهاية ${LVL[LVL.indexOf(l)-1]}. إن كنت تعرف هذا المستوى يمكنك فتحه الآن.`;$('#qStay').textContent='لاحقاً';$('#qLeave').textContent='افتحه الآن';try{qd.showModal()}catch(e){}}));
+  ui.reset=false;ui.openLv=l;$('#qdt').textContent=`${SEASON[l][0]} مغلق`;$('#qdm').textContent=`يُفتح بالنجاح في اختبار نهاية ${LVL[LVL.indexOf(l)-1]}. إن كنت تعرف هذا المستوى فجرّب اختبار الدخول: ${GATE_N} أسئلة من مستوى ${l}، ويُفتح لك إن أجبت صحيحاً عن ${GATE_OK} منها.`;$('#qStay').textContent='لاحقاً';$('#qLeave').textContent='ابدأ الاختبار';try{qd.showModal()}catch(e){}}));
  const te=$('#toEnd');if(te)te.addEventListener('click',()=>startQuiz(lt.id));
  const tr=$('#toRev');if(tr)tr.addEventListener('click',()=>openTab('review'));
  const tp=$('#toPl');if(tp)tp.addEventListener('click',()=>startQuiz('placement'));
@@ -651,8 +651,8 @@ R.privacy=()=>{
   <li>الحلقات والاختبارات التي تبدؤها أو تنهيها أو تغادرها، ومدتها</li>
   <li>نتيجة كل خطوة: صحيحة أو خاطئة، ومن المحاولة الأولى أم لا</li>
   <li>ما تكتبه أو تقوله بالإنجليزية في التمارين، أول 200 حرف فقط</li>
-  <li>الأخطاء التقنية، ونوع الجهاز والمتصفح وحجم الشاشة</li>${CL.id?'<li>في قسم الكبار: تسجيل لتصفحك (النقرات والتمرير وما يظهر على الشاشة) عبر خدمة Microsoft Clarity، وهي تحجب ما تكتبه في خانات الإدخال</li>':''}</ul>
-  <p class="sub">في قسم الأطفال لا نسجّل أي نص مكتوب أو منطوق، بل النتائج فقط${CL.id?'، ولا تعمل فيه خدمة Clarity':''}. لا تكتب في إجاباتك معلومات حقيقية خاصة بك مثل رقم هاتفك أو عنوانك.</p></div>
+  <li>الأخطاء التقنية، ونوع الجهاز والمتصفح وحجم الشاشة</li>${CL.id?'<li>'+(CL.kids?'':'في قسم الكبار: ')+'تسجيل لتصفحك (النقرات والتمرير وما يظهر على الشاشة) عبر خدمة Microsoft Clarity، وهي تحجب ما تكتبه في خانات الإدخال</li>':''}</ul>
+  <p class="sub">في قسم الأطفال لا نسجّل أي نص مكتوب أو منطوق، بل النتائج فقط${CL.id?(CL.kids?'. خدمة Clarity تسجّل التصفح في هذا القسم أيضاً':'، ولا تعمل فيه خدمة Clarity'):''}. لا تكتب في إجاباتك معلومات حقيقية خاصة بك مثل رقم هاتفك أو عنوانك.</p></div>
  <div class="box pv"><h3>لماذا؟</h3><p>لنعرف أين يتعثّر المتعلمون: سؤال يخطئ فيه الجميع، أو إجابة صحيحة لم نقبلها، أو درس يغادره كثيرون. هذا ما يجعل الدروس أفضل في كل تحديث.</p>
   <p class="sub">${CL.id?'تُحفظ بيانات الاستخدام في جدول على Google Drive خاص بصاحب المنصة. تسجيلات التصفح تُحفظ لدى Microsoft وتخضع لسياسة الخصوصية الخاصة بها.':'تُحفظ البيانات في جدول على Google Drive خاص بصاحب المنصة، ولا تُباع ولا تُشارك مع أحد.'}</p></div>
  <div class="box pv"><h3>إرسال بيانات الاستخدام</h3><div class="seg3" role="group" aria-label="إرسال بيانات الاستخدام"><button type="button" data-tl="1" aria-pressed="${on}"><b>مفعّل</b></button><button type="button" data-tl="0" aria-pressed="${!on}"><b>متوقف</b></button></div>
@@ -822,6 +822,7 @@ R.missing=s=>{view.innerHTML=`<p class="note">نوع تمرين غير معرو�
 /* presentation before the first judged step of a new structure or word set: examples with audio, one rule line, one Arabic contrast. Not scored. */
 R.present=s=>{
  const pics=(s.ex||[]).some(e=>e.art),sayEx=i=>{const e=s.ex[i];say(e.en,1,e.who||s.who||'a')};
+ if(!pics&&st.mode!=='kids'&&(s.ex||[]).length){presScene(s);return}
  view.innerHTML=`${ctxH(s)}<h2 class="q">${fmt(esc(s.title||'لاحظ قبل أن تبدأ'))}</h2>
  ${pics?`<div class="grid g2 pres">${s.ex.map((e,i)=>`<button class="opt pic" type="button" data-sy="${i}">${e.art?art(e.art):''}<span class="en" lang="en">${esc(e.en)}</span>${e.ar?`<span class="sub">${esc(e.ar)}</span>`:''}</button>`).join('')}</div>`
  :`<ul class="gex pres">${(s.ex||[]).map((e,i)=>`<li><button class="play sm" type="button" data-sy="${i}" aria-label="استمع إلى المثال">${IC.spk}</button><span><span class="en" lang="en" dir="ltr">${esc(e.en)}</span><small>${esc(e.ar||'')}</small></span></li>`).join('')}</ul>`}
@@ -831,6 +832,24 @@ R.present=s=>{
  if(pics&&s.ex.length)sayEx(0);
  setGo(pics?'هيا نلعب':'فهمت، تابع');ui.check=()=>{SFX.tap();nextStep()};
 };
+/* the opening of an adult episode plays as a scene of the story: the characters say the lines one after the other,
+   then the rule comes as a short note. Same content as the old list, nothing is hidden behind the scene */
+function presScene(s){
+ const who=e=>e.who||s.who||'a',cast=[...new Set(s.ex.map(who))].slice(0,2),right=cast[0],me=ui;
+ view.innerHTML=`${ctxH(s)}
+ <div class="pscn"${bgS(curL())}>${cast.map((k,n)=>`<span class="pf ${n?'l':'r'}" data-pf="${esc(k)}">${person(k,n?'smile':'wave')}</span>`).join('')}</div>
+ <div class="dlg pdl" aria-live="polite">${s.ex.map((e,i)=>`<div class="msg${who(e)!==right?' b':''}" data-m="${i}"><span class="av">${person(who(e),'',true)}</span><div class="mb"><span class="nm" lang="en">${esc(castOf(who(e)).en||nameOf(who(e)))}</span><div class="lb"><span class="en" lang="en">${esc(e.en)}</span><button class="play sm" type="button" data-sy="${i}" aria-label="استمع إلى الجملة">${IC.spk}</button></div>${e.ar?`<small class="ar">${esc(e.ar)}</small>`:''}</div></div>`).join('')}</div>
+ ${s.rule||s.vs?`<div class="box ptip" id="ptip">${s.title?`<h3>${IC.bulb||''}<span>${fmt(esc(s.title))}</span></h3>`:''}${s.rule?`<p>${fmt(esc(s.rule))}</p>`:''}${s.vs?`<details><summary>بين العربية والإنجليزية</summary><p>${fmt(esc(s.vs))}</p></details>`:''}</div>`:''}`;
+ const ms=[...view.querySelectorAll('[data-m]')],tip=$('#ptip'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const show=i=>{if(ms[i]){ms[i].classList.add('in');if(i)try{ms[i].scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}view.querySelectorAll('.pf').forEach(f=>f.classList.toggle('on',!!s.ex[i]&&f.dataset.pf===who(s.ex[i])))};
+ const all=()=>{ui.pall=true;ms.forEach(m=>m.classList.add('in'));if(tip)tip.classList.add('in');view.querySelectorAll('.pf').forEach(f=>f.classList.remove('on'))};
+ /* one line at a time; the wait follows the length of the line so a recorded clip is not cut */
+ const step=i=>{if(ui!==me||ui.pall||st.view!=='lesson')return;if(i>=s.ex.length){all();return}
+  show(i);if(audioOn)say(s.ex[i].en,1,who(s.ex[i]));setTimeout(()=>step(i+1),audioOn?1100+75*s.ex[i].en.length:450)};
+ view.querySelectorAll('[data-sy]').forEach(b=>b.addEventListener('click',()=>{all();const e=s.ex[+b.dataset.sy];say(e.en,1,who(e))}));
+ if(still||ui.pall)all();else setTimeout(()=>step(0),350);
+ setGo('هيا نبدأ');ui.check=()=>{SFX.tap();hush();nextStep()};
+}
 R.reply=R.guess=s=>{
  ui.order=ui.order||shuffle(s.opts.map((_,n)=>n));
  const en=s.t==='reply',aud=s._aud&&canHear()&&!ui.shown;
@@ -1179,7 +1198,7 @@ function drawChat(){
  requestAnimationFrame(()=>{view.scrollTop=view.scrollHeight});
 }
 window.__T={scripted:(bot,stage,text,tries,lvl)=>{const t0=ui.tries;ui.tries=tries||0;try{return scripted(bot,stage,text,lvl)}finally{ui.tries=t0}},chain:(bot,from,text,end)=>chainStages(bot,from,text,end),canon:v=>canon(norm(v)),canonT:v=>canonT(v),typeOk:(s,raw)=>typeOk(s,raw),norm:v=>norm(v),near:(v,e)=>nearAnswer(v,e),pass:sc=>rubricPass(sc),
- jump:(id,i)=>{startLesson(id,{norecap:true});st.i=i;ui={};render()},play:(id,steps)=>{startLesson(id,{norecap:true});st.steps=steps.map((x,i)=>Object.assign({},x,{_idx:i}));st.i=0;ui={};render()},recap:id=>recapOf(EPS[id]).map(x=>[x._lid,x._idx,x.t]),flush:()=>TL.flush(),clip:(t,w)=>clipOf(t,w),cur:()=>{const s=(st.steps||[])[st.i];if(!s)return null;const o=JSON.parse(JSON.stringify(s));if(s.qs)o.a=(s.qs[ui.qi||0]||{}).a;if(s.t==='pair')o.a=ui.t;return o},chatEx:()=>{const s=(st.steps||[])[st.i];if(!s||s.t!=='chat')return'';const x=s.bot.stages[ui.si||0];return x?x.example:''},quiz:id=>startQuiz(id),prog:()=>JSON.parse(JSON.stringify(P)),state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen])})};
+ jump:(id,i)=>{startLesson(id,{norecap:true});st.i=i;ui={};render()},play:(id,steps)=>{startLesson(id,{norecap:true});st.steps=steps.map((x,i)=>Object.assign({},x,{_idx:i}));st.i=0;ui={};render()},recap:id=>recapOf(EPS[id]).map(x=>[x._lid,x._idx,x.t]),flush:()=>TL.flush(),clip:(t,w)=>clipOf(t,w),cur:()=>{const s=(st.steps||[])[st.i];if(!s)return null;const o=JSON.parse(JSON.stringify(s));if(s.qs)o.a=(s.qs[ui.qi||0]||{}).a;if(s.t==='pair')o.a=ui.t;return o},chatEx:()=>{const s=(st.steps||[])[st.i];if(!s||s.t!=='chat')return'';const x=s.bot.stages[ui.si||0];return x?x.example:''},quiz:id=>startQuiz(id),prog:()=>JSON.parse(JSON.stringify(P)),state:()=>({i:st.i,view:st.view,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen]),quiz:st.quiz?{id:st.quiz.id,a:(st.steps[st.i]||{}).a,lv:(st.steps||[]).map(x=>x.lvl||''),sk:(st.steps||[]).map(x=>x.skill||'')}:null})};
 async function learnerSays(s,text){
  const bot=s.bot,stage=bot.stages[ui.si];
  ui.log.push({who:'me',en:text});ui.busy=true;drawChat();
@@ -1461,6 +1480,12 @@ function plDraw(){const all=[...C.tests.placement.items,...(C.tests.placementBan
   if(pick.length<6)pick.push(...shuffle(pool.filter(x=>!pick.includes(x)&&(l!=='A1'||x.skill!=='reading'))).slice(0,6-pick.length));
   out.push(...pick.sort((a,b)=>PLO.indexOf(a.skill)-PLO.indexOf(b.skill)))}
  return out}
+/* entry test for a locked season: ten questions of that level from the placement bank; a retake is a different draw */
+const GATE_PLAN={vocab:3,grammar:4,listening:1,reading:2},GATE_N=10,GATE_OK=7;
+function gateDraw(l){const pool=[...C.tests.placement.items,...(C.tests.placementBank||[])].filter(x=>x.lvl===l),pick=[];
+ for(const [sk,n] of Object.entries(GATE_PLAN))pick.push(...shuffle(pool.filter(x=>x.skill===sk)).slice(0,n));
+ if(pick.length<GATE_N)pick.push(...shuffle(pool.filter(x=>!pick.includes(x))).slice(0,GATE_N-pick.length));
+ return pick.sort((a,b)=>PLO.indexOf(a.skill)-PLO.indexOf(b.skill))}
 /* a retake is a different form: n items drawn from a larger pool, at most `typed` of them typed answers, which come last */
 function drawN(items,n,typed){const all=items.map((x,i)=>Object.assign({},x,{_qi:i}));if(all.length<=n)return all;
  const ty=shuffle(all.filter(x=>x.kind==='type')).slice(0,typed),mc=shuffle(all.filter(x=>x.kind!=='type')).slice(0,n-ty.length);
@@ -1472,10 +1497,10 @@ function drawEnd(t){const all=t.items.map((x,i)=>Object.assign({},x,{_qi:i}));if
  const mc=[];for(const [sk,n] of Object.entries(plan))mc.push(...shuffle(all.filter(x=>x.kind!=='type'&&x.skill===sk)).slice(0,n));
  return [...mc.sort((a,b)=>PLO.indexOf(a.skill)-PLO.indexOf(b.skill)||a._qi-b._qi),...ty]}
 function startQuiz(id){
- const gL=GR.find(x=>x.id===id);
- let t=gL?{id,title:'اختبار درس: '+gL.ar,items:drawN(gL.quiz,8,2).map(x=>Object.assign({skill:'grammar'},x))}:id==='placement'?Object.assign({},C.tests.placement,{items:plDraw()}):(C.tests.sets||[]).find(x=>x.id===id)||Object.values((C.tests||{}).levels||{}).find(x=>x.id===id);if(!t)return;
+ const gL=GR.find(x=>x.id===id),gate=/^gate-/.test(id)&&LVL.includes(id.slice(5))?id.slice(5):'';
+ let t=gate?{id,title:'اختبار دخول '+gate,items:gateDraw(gate)}:gL?{id,title:'اختبار درس: '+gL.ar,items:drawN(gL.quiz,8,2).map(x=>Object.assign({skill:'grammar'},x))}:id==='placement'?Object.assign({},C.tests.placement,{items:plDraw()}):(C.tests.sets||[]).find(x=>x.id===id)||Object.values((C.tests||{}).levels||{}).find(x=>x.id===id);if(!t||!t.items.length)return;
  if(t.id&&t.id.startsWith('end-'))t=Object.assign({},t,{items:drawEnd(t)});
- st=Object.assign(st,{view:'quiz',mode:'quiz',i:0,steps:t.items,xp:0,combo:0,first:{},t0:Date.now(),quiz:{id,title:t.title,ans:[],end:t.id&&t.id.startsWith('end-')?t.level:null}});ui={};
+ st=Object.assign(st,{view:'quiz',mode:'quiz',i:0,steps:t.items,xp:0,combo:0,first:{},t0:Date.now(),quiz:{id,title:t.title,ans:[],end:t.id&&t.id.startsWith('end-')?t.level:null,gate}});ui={};
  TL.ev('qs',{id,n:t.items.length});
  $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
 }
@@ -1485,12 +1510,12 @@ function bindMute(cb){const u=$('#unm');if(u)u.addEventListener('click',()=>{aud
 Q.item=()=>{
  const it=st.steps[st.i],q=st.quiz;progress();
  /* placement and end-of-season tests show no answers until the end, so a retake is not a memory test */
- const typed=it.kind==='type',PL=q.id==='placement',defer=PL||!!q.end,lab=defer?'التالي':'تحقق';
+ const typed=it.kind==='type',PL=q.id==='placement',defer=PL||!!q.end||!!q.gate,lab=defer?'التالي':'تحقق';
  ui.order=ui.order||(typed?[]:shuffle(it.opts.map((_,n)=>n)));
  const stem=esc(it.stem||'').replace(/_{2,}/g,'<u>&nbsp;</u>');
  const sk={grammar:'قواعد',vocab:'مفردات',reading:'فهم المقروء',listening:'استماع'}[it.skill]||'';
  view.innerHTML=`<p class="ctx">${IC.test.replace('<svg','<svg style="width:18px;height:18px"')}<span>${esc(q.title)} · السؤال ${st.i+1} من ${st.steps.length}${sk&&!q.title.includes(sk)&&!GEPS[q.id]?' · '+sk:''}</span></p>
- ${q.end&&st.i===0?'<p class="hint">تظهر الإجابات وشرحها في نهاية الاختبار.</p>':''}
+ ${q.end&&st.i===0?'<p class="hint">تظهر الإجابات وشرحها في نهاية الاختبار.</p>':''}${q.gate&&st.i===0?`<p class="hint">${st.steps.length} أسئلة من مستوى ${E(q.gate)}. يُفتح لك الموسم إن أجبت صحيحاً عن ${GATE_OK} منها على الأقل. تظهر النتيجة في النهاية.</p>`:''}
  ${it.passage?`<div class="passage en" lang="en">${esc(it.passage)}</div>`:''}
  ${it.say?`<div class="center"><button class="play huge" type="button" id="qs" aria-label="استمع">${IC.spk}</button><button class="lnk" type="button" id="qsS">استمع ببطء</button></div>${muteH()}`:''}
  ${typed?`<p class="tsk">${fmt(esc(it.ar||'اكتب الإجابة بالإنجليزية.'))}</p>`:''}
@@ -1537,11 +1562,14 @@ Q.finish=()=>{
   /* half the questions of the next level right: the learner sits between the two */
   {const nx=LV[lvl==='pre'?0:LVL.indexOf(lvl)+1],its=nx?st.steps.map((x,k)=>[x,q.ans[k]]).filter(([x])=>x.lvl===nx[0]):[];q.near=its.length&&its.filter(([,a])=>a).length/its.length>=.5?nx[0]:''}
  }else if(GEPS[q.id]){q.gram=true;q.pass=n>=6;P.gram[q.id]=Math.max(n,P.gram[q.id]||0);st.steps.forEach((x,k)=>{if(!q.ans[k])schedule(q.id,x._qi==null?k:x._qi,false)})}
+ else if(q.gate){q.pass=n>=Math.min(GATE_OK,st.steps.length);st.xp=q.pass?n*5:0;
+  /* a pass opens that season and the ones below it; a fail changes nothing */
+  if(q.pass){for(let i=1;i<=LVL.indexOf(q.gate);i++)P.open[LVL[i]]=true;P.season=q.gate}}
  else P.tests[q.id]=Math.max(pct,P.tests[q.id]||0);
  if(q.end){st.xp=n*5;q.pass=pct>=70;if(q.pass){P.passed[q.end]=true;const nx=LVL[LVL.indexOf(q.end)+1];if(nx&&listOf('adult',nx).length)P.season=nx}}
  if(q.id==='placement'){const L=P.level==='pre'?'A1':P.level;if(listOf('adult',L).length)P.season=L}
  touchStreak();bankXp(st.xp,true);save();q.pct=pct;q.n=n;
- TL.ev('qd',{id:q.id,n:pct,r:q.id==='placement'?q.lvl:q.end||q.gram?(q.pass?'pass':'fail'):'',m:{c:n,of:st.steps.length,early:q.early?1:undefined,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
+ TL.ev('qd',{id:q.id,n:pct,r:q.id==='placement'?q.lvl:q.end||q.gram||q.gate?(q.pass?'pass':'fail'):'',m:{c:n,of:st.steps.length,early:q.early?1:undefined,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
  st.view='qdone';ui={};render();SFX.win();view.focus({preventScroll:true});
 };
 const plRev=q=>{const miss=st.steps.map((x,k)=>[x,k]).filter(([,k])=>!q.ans[k]);if(!miss.length)return'';
@@ -1559,6 +1587,12 @@ Q.done=()=>{
  <h1>${q.id==='placement'?`مستواك المقدَّر: ${q.lvl==='pre'?'دون A1':q.lvl}`:`${q.pct}%`}</h1><p class="sub">أجبت صحيحاً عن ${q.n} من ${st.steps.length}.</p></div>${endMsg}
  ${q.id==='placement'?`<div class="lvls">${LV.map(([l,a])=>`<div class="${q.lvl===l?'on':''}">${l}<small>${a}</small></div>`).join('')}</div><p class="note">${advice} ${q.near?`نتيجتك في أسئلة ${q.near} قريبة من حد النجاح، فأنت بين المستويين. `:''}هذا تقدير أولي من ${st.steps.length} سؤالاً، وليس شهادة رسمية.${q.early?' أنهينا الاختبار مبكراً لأن مستواك اتضح، فلا داعي لأسئلة أصعب منه.':''}</p>`:''}
  ${q.id==='placement'||q.end?plRev(q):''}<div class="box"><h3>حسب المهارة</h3>${Object.entries(bySkill).map(([s,[c,t]])=>`<div class="kv"><span>${skN[s]||s}</span><b dir="ltr">${c} / ${t}</b></div><div class="meter"><i style="width:${c/t*100}%"></i></div>`).join('')}</div>`;
+ if(q.gate){const S=SEASON[q.gate]||['',''];
+  view.innerHTML=`<div class="win"><div class="tro">${q.pass?IC.trophy:IC.lock}</div><span class="k">${esc(q.title)}</span><h1>${q.pass?`فُتح لك ${esc(S[0])}`:'لم يُفتح بعد'}</h1><p class="sub">أجبت صحيحاً عن ${q.n} من ${st.steps.length}، والمطلوب ${Math.min(GATE_OK,st.steps.length)}.</p></div>
+  ${q.pass?`<div class="box tease"><span class="k">${esc(S[0])} · ${E(q.gate)}</span><p>${esc(S[1])}. المواسم التي قبله مفتوحة أيضاً إن أردت مراجعتها.</p></div>${plRev(q)}`:`<div class="box"><h3>تبقى في موسمك الحالي</h3><p class="sub">أكمل حلقاته، أو أعد اختبار الدخول متى شئت بأسئلة مختلفة. لا نعرض الإجابات هنا حتى لا تصير الإعادة اختبار حفظ.</p><button class="lnk" type="button" id="gAgain">أعد اختبار الدخول</button></div>`}
+  <div class="box"><h3>حسب المهارة</h3>${Object.entries(bySkill).map(([s,[c,t]])=>`<div class="kv"><span>${skN[s]||s}</span><b dir="ltr">${c} / ${t}</b></div><div class="meter"><i style="width:${c/t*100}%"></i></div>`).join('')}</div>`;
+  const ga=$('#gAgain');if(ga)ga.addEventListener('click',()=>startQuiz(q.id));
+  setGo(q.pass?`ابدأ ${S[0]}`:'العودة إلى القصة');ui.check=()=>openTab('story');return}
  const startStory=q.id==='placement'||(q.end&&q.pass);
  setGo(q.end?(q.pass&&nxL&&listOf('adult',nxL).length?`ابدأ ${SEASON[nxL][0]}`:'العودة إلى القصة'):startStory?'ابدأ القصة':'العودة إلى الاختبارات');
  if(q.end&&!q.pass){ui.check=()=>openTab('story');return}
@@ -1572,10 +1606,10 @@ function resetQd(){$('#qdt').textContent='تغادر الآن؟';$('#qdm').textC
 $('#quit').addEventListener('click',()=>{ui.reset=false;ui.openLv=null;resetQd();try{qd.showModal()}catch(e){openTab(st.tab)}});
 $('#qStay').addEventListener('click',()=>qd.close());
 $('#qLeave').addEventListener('click',()=>{qd.close();hush();
- if(ui.openLv){const l=ui.openLv;ui.openLv=null;P.open[l]=true;P.season=l;save();resetQd();openTab('story');return}
+ if(ui.openLv){const l=ui.openLv;ui.openLv=null;resetQd();startQuiz('gate-'+l);return}
  if(ui.reset){TL.ev('reset',{n:P.xp});P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};save();resetQd();toast('مُسح تقدمك.');openTab('me');return}
  if(st.view==='lesson'||st.view==='quiz')TL.ev('lq',{id:st.view==='quiz'?(st.quiz||{}).id:st.lid,i:st.i,n:(st.steps||[]).length,m:{md:st.mode||'',st:(curS()||{}).t,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
- openTab(st.mode==='kids'?'kids':st.mode==='quiz'?'tests':st.mode==='review'?'review':homeTab())});
+ openTab(st.mode==='kids'?'kids':st.mode==='quiz'?((st.quiz||{}).gate?'story':'tests'):st.mode==='review'?'review':homeTab())});
 qd.addEventListener('close',()=>setTimeout(()=>{resetQd();if(st.view==='tab')ui.openLv=null},50));
 document.addEventListener('keydown',e=>{
  if(qd.open||rd.open||e.target.matches('input,textarea'))return;

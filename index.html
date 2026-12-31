@@ -482,6 +482,14 @@ body.kids .scene{background:linear-gradient(light-dark(#D9F0FF,#18283A),light-da
 .rq{margin:0;padding:0 1.1em 0 0;font-size:.86rem;color:var(--ink2);display:grid;gap:.2rem}.rq li{text-align:left;unicode-bidi:isolate}
 .rq.chk{list-style:none;padding:0}.rq.chk label{display:flex;gap:.5em;align-items:flex-start;cursor:pointer}.rq.chk input{margin-top:.25em;flex:none;inline-size:1.05em;block-size:1.05em}
 .pres{margin-block:.4rem}
+.pscn{position:relative;height:150px;border-radius:24px;overflow:hidden;background-color:light-dark(#E3F0FF,#1B2735);background-size:cover;margin-bottom:14px}
+.pscn .pf{position:absolute;bottom:-6px;height:132px;transition:transform .25s,filter .25s;filter:saturate(.9)}.pscn .pf img.pi{height:100%;width:auto;max-width:none;display:block}.pscn .pf svg{height:100%;width:auto}
+.pscn .pf.r{inset-inline-start:14px}.pscn .pf.l{inset-inline-end:14px}.pscn .pf.on{transform:translateY(-4px) scale(1.06);filter:none}
+.pdl .msg{opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}.pdl .msg.in{opacity:1;transform:none}
+.pdl .ar{padding-inline:6px}
+.ptip{margin-top:14px;opacity:0;transition:opacity .4s}.ptip.in{opacity:1}
+.ptip h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}.ptip h3 svg{width:20px;height:20px;flex:none;color:var(--pri)}.ptip p{margin:0}
+.ptip details{margin-top:8px;border-top:1px solid var(--edge);padding-top:8px}.ptip summary{cursor:pointer;color:var(--pri);font-weight:600;font-size:14.5px;min-height:32px;display:flex;align-items:center}.ptip details p{margin-top:4px;color:var(--ink2)}
 
 /* grammar */
 .stem.noaud{text-align:center;font-size:28px;font-weight:700;margin:14px 0}
@@ -554,7 +562,7 @@ body.kids .scene{background:linear-gradient(light-dark(#D9F0FF,#18283A),light-da
 <script src="js/c-lib-a2.js?v=20261220"></script>
 <script src="js/c-icons.js?v=20261218"></script>
 <script src="js/c-audio.js?v=20261227"></script>
-<script src="js/config.js?v=20261231b"></script>
-<script src="js/app.js?v=20261231f"></script>
+<script src="js/config.js?v=20261231c"></script>
+<script src="js/app.js?v=20261231i"></script>
 </body>
 </html>
