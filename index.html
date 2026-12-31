@@ -53,6 +53,7 @@ button{cursor:pointer}button:disabled{cursor:default}
 #nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--edge);background:var(--surf);border-radius:24px;box-shadow:var(--sh);margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:5px}
 #nav button{border:0;background:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--ink2);border-radius:12px}
 #nav button svg{width:25px;height:25px}
+#nav[data-n="6"]{padding:5px 3px}#nav[data-n="6"] button{font-size:11px;white-space:nowrap}#nav[data-n="6"] button>span:first-child{width:46px}
 .tbtn{display:flex;gap:2px;flex:none}
 #nav button[aria-current=page]{color:var(--pri);font-weight:600}
 #nav button>span:first-child{display:grid;place-items:center;width:54px;height:30px;border-radius:99px;transition:background .2s}
@@ -493,6 +494,8 @@ body.kids .scene{background:linear-gradient(light-dark(#D9F0FF,#18283A),light-da
 .gsig{display:flex;flex-wrap:wrap;gap:6px;direction:ltr}.gsig span{background:var(--soft);border-radius:99px;padding:4px 12px;font-size:14px}
 .gmis{list-style:none;margin:0;padding:0;display:grid;gap:14px}.gmis p{margin:2px 0}.gbad .en{text-decoration:line-through;text-decoration-thickness:1px}.gbad{color:var(--err)}.ggood{color:var(--ok);font-weight:600}
 @media (max-width:380px){#nav button{font-size:11px}#nav button>span:first-child{width:46px}}
+@media (max-width:380px){#nav[data-n="6"]{margin-inline:8px}#nav[data-n="6"] button{font-size:10.5px}#nav[data-n="6"] button>span:first-child{width:40px}}
+@media (max-width:340px){#nav[data-n="6"]{margin-inline:4px}#nav[data-n="6"] button{font-size:10px}#nav[data-n="6"] .nvi{width:25px;height:25px}}
 </style>
 </head>
 <body>
@@ -551,7 +554,7 @@ body.kids .scene{background:linear-gradient(light-dark(#D9F0FF,#18283A),light-da
 <script src="js/c-lib-a2.js?v=20261220"></script>
 <script src="js/c-icons.js?v=20261218"></script>
 <script src="js/c-audio.js?v=20261227"></script>
-<script src="js/config.js?v=20261231"></script>
-<script src="js/app.js?v=20261231b"></script>
+<script src="js/config.js?v=20261231b"></script>
+<script src="js/app.js?v=20261231f"></script>
 </body>
 </html>

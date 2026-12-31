@@ -35,7 +35,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
 
  // 2 with endpoint: open, welcome choice, lesson start, a wrong typed answer with its text, quit
  {const p=await mk();await load(p);
-  ok(/بلا حساب وبلا إعلانات\. الخصوصية/.test(await p.locator('#view').innerText()),'welcome carries the small privacy link');
+  ok(/الخصوصية/.test(await p.locator('#view').innerText())&&!/نسجّل استخدامك|elevenlabs/.test(await p.locator('#view').innerText()),'welcome carries only the small privacy link');
   ok(await p.locator('[data-pv]').isVisible(),'welcome links to the privacy page');
   await p.click('#wNew');await p.waitForTimeout(300);await flush(p);
   const o=evs(p,'open')[0];ok(o&&o.r==='new'&&o.d&&/^[a-z0-9]{12}$/.test(o.d)&&o.s,'open event with an anonymous device number and session');
@@ -78,7 +78,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
   const r2=evs(p,'rep').find(x=>x.x==='still broken');ok(r2&&r2.d==='','a report written after opt-out is sent without the device number');
   await p.reload();await p.waitForFunction(()=>window.__T);await p.waitForTimeout(200);await flush(p);
   ok(!evs(p,'open').some(x=>x.t>Date.now()-3000),'after opt-out a new visit sends no open event');
-  ok(/أوقفتَ إرسال بيانات الاستخدام/.test(await p.locator('#view').innerText()),'home says the log is off');
+  ok(await p.locator('[data-pv]').isVisible(),'home keeps the privacy link after opt-out');
   await p.click('[data-pv]');await p.click('[data-tl="1"]');await p.waitForTimeout(300);
   ok(await p.evaluate(()=>localStorage.getItem('english-platform-tl'))===null&&evs(p,'opt').some(x=>x.r==='on'),'turning it back on works');
   await p.context().close()}

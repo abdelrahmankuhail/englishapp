@@ -20,7 +20,7 @@ await p.click('#wNew');await p.waitForTimeout(300);s=await S(p);
 ok(s.view==='lesson'&&s.P&&s.P.wel===true,'start from zero: episode opens, choice remembered');
 const lid=await p.evaluate(()=>__T.state().steps.length);ok(lid>0,'lesson has steps: '+lid);
 await p.click('#quit');await p.click('#qLeave');await p.waitForTimeout(300);s=await S(p);
-ok(s.view==='tab'&&s.cur==='story'&&s.nav.join()==='story,grammar,tests,review,me','leaving the lesson lands on home with 5 tabs: '+s.nav.join());
+ok(s.view==='tab'&&s.cur==='story'&&s.nav.join()==='story,grammar,tests,kids,review,me','leaving the lesson lands on home with 6 tabs: '+s.nav.join());
 ok(await p.locator('#toPl').isVisible(),'home still offers placement to a new learner');
 ok(!(await p.locator('.gmini').count()),'no daily goal row before any activity');
 ok(!(await p.locator('.quick').count()),'quick cards are gone');
@@ -45,10 +45,12 @@ await p.click('#quit');await p.click('#qLeave');await p.waitForTimeout(300);s=aw
 await p.click('#nav [data-tab=me]');await p.waitForTimeout(200);s=await S(p);ok(s.nav.join()==='kids,review,me','progress tab keeps kids nav');
 ok(await p.locator('[data-q=story]').isVisible(),'progress tab offers the adult section');
 await p.click('[data-q=story]');await p.waitForTimeout(300);s=await S(p);
-ok(s.cur==='story'&&s.nav.length===5&&s.P.aud==='adult','switch to adults: 5 tabs, remembered');
-await p.locator('[data-q=kids]').scrollIntoViewIfNeeded();await p.click('[data-q=kids]');await p.waitForTimeout(300);s=await S(p);
-ok(s.cur==='kids'&&s.P.aud==='kids','home bottom row opens kids section');
-await p.locator('[data-q=story]').scrollIntoViewIfNeeded();await p.click('[data-q=story]');await p.waitForTimeout(300);s=await S(p);ok(s.cur==='story','kids bottom row returns to adults');
+ok(s.cur==='story'&&s.nav.length===6&&s.P.aud==='adult','switch to adults: 6 tabs, remembered');
+ok(!(await p.locator('[data-q=kids]').count()),'adult home has no kids card: the bar has the tab');
+await p.click('#nav [data-tab=kids]');await p.waitForTimeout(300);s=await S(p);
+ok(s.cur==='kids'&&s.P.aud==='kids'&&s.nav.length===6,'kids tab opens the kids section and the bar keeps 6 tabs');
+ok(!(await p.locator('[data-q=story]').count()),'kids home has no adult card once the bar shows both sections');
+await p.click('#nav [data-tab=story]');await p.waitForTimeout(300);s=await S(p);ok(s.cur==='story'&&s.P.aud==='adult','story tab returns to adults');
 // 5 existing learner from the old version (no wel flag) never sees welcome
 p=await mk();await load(p);await p.evaluate(k=>localStorage.setItem(k,JSON.stringify({xp:120,done:{l1:1,l2:1},streak:1,last:'2026-12-15',hist:['2026-12-15'],day:{d:'2026-12-15',xp:120,n:2}})),K);
 await p.reload();await p.waitForFunction(()=>window.__T);await p.waitForTimeout(200);s=await S(p);

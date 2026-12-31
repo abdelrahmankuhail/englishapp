@@ -119,7 +119,7 @@ try{
   P.passed=obj(o.passed)?o.passed:{};P.open=obj(o.open)?o.open:{};P.season=['A1','A2','B1','B2','C1'].includes(o.season)?o.season:'';P.goal=[1,2,3].includes(+o.goal)?+o.goal:+o.goal===50?2:1;
   P.hist=Array.isArray(o.hist)?o.hist.filter(d=>typeof d==='string'&&D.test(d)).slice(-60):[];
   P.gram={};if(obj(o.gram))for(const [k,v] of Object.entries(o.gram))if(/^g-[a-c][12]-\d\d$/.test(k)&&Number.isInteger(v)&&v>=0&&v<=8)P.gram[k]=v;
-  {const dk=Object.keys(P.done).some(k=>(EPS[k]||{}).section==='kids'),da=Object.keys(P.done).some(k=>EPS[k]&&EPS[k].section!=='kids');P.aud=o.aud==='kids'||(o.aud!=='adult'&&dk&&!da&&!P.level)?'kids':'adult'}P.wel=!!o.wel||P.xp>0||!!P.level||Object.keys(P.done).length>0||Object.keys(P.tests).length>0;
+  {const dk=Object.keys(P.done).some(k=>(EPS[k]||{}).section==='kids'),da=Object.keys(P.done).some(k=>EPS[k]&&EPS[k].section!=='kids');P.aud=o.aud==='kids'||(o.aud!=='adult'&&dk&&!da&&!P.level)?'kids':'adult';P.ad=!!o.ad||P.aud==='adult'||da||!!P.level}P.wel=!!o.wel||P.xp>0||!!P.level||Object.keys(P.done).length>0||Object.keys(P.tests).length>0;
   P.sk=SK0();if(obj(o.sk))for(const k of Object.keys(P.sk))if(Array.isArray(o.sk[k]))P.sk[k]=o.sk[k].filter(x=>x===0||x===1).slice(-20);
   if(!P.hist.length&&P.last)for(let i=0;i<Math.min(P.streak||1,30);i++)P.hist.unshift(dShift(P.last,-i));
  }
@@ -164,6 +164,27 @@ const TL=(()=>{
   /* a report is the learner's own choice to write to us, so it is sent even when the automatic log is off, without the device number */
   report(o){if(!on)return false;const x={t:Date.now(),d:live()?did():'',s:sid,e:'rep',a:P.aud==='kids'?'kids':'adult',id:cut(o.id,48),st:cut(o.st,12),x:cut(o.x,500)};if(Number.isFinite(o.i))x.i=o.i;if(o.m)try{x.m=JSON.stringify(o.m).slice(0,600)}catch(e){}send([x],false);return true},
   first(){let t=ls('english-platform-t0');if(!t||!/^\d{4}-\d{2}-\d{2}$/.test(t)){t=new Date().toISOString().slice(0,10);ls('english-platform-t0',t)}return Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(t))/864e5)}};
+})();
+/* ---------- Microsoft Clarity: session recordings for the owner (id in js/config.js). It follows the usage-log switch, and never runs in the kids section (owner decision of 31 Dec 2026: Clarity is not meant for pages aimed at children) ---------- */
+const CL=(()=>{
+ const c=window.EP_CONFIG||{},id=typeof c.clarity==='string'&&/^[a-z0-9]{6,24}$/.test(c.clarity)?c.clarity:'';let up=false;
+ const SS=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}return null};
+ const sec=l=>(EPS[l]||{}).section==='kids';
+ /* true on every screen that belongs to the kids section, and in a review that holds kids items */
+ const kid=()=>{const v=st.view;if(v==='tab')return st.tab==='kids'||(P.aud==='kids'&&!['story','grammar','tests'].includes(st.tab));
+  return P.aud==='kids'||st.mode==='kids'||((v==='lesson'||v==='done')&&(sec(st.lid)||(st.steps||[]).some(x=>x&&sec(x._lid))))};
+ return{id,up:()=>up,
+  /* one-shot after the reload that follows the off switch: reopen the privacy page the learner was on */
+  back(){if(SS('english-platform-pv')){SS('english-platform-pv',null);return true}return false},
+  /* called on every screen change. A loaded tag cannot be switched off with certainty, so the page reloads without it:
+     after the off switch, and on the first kids screen, after which it stays off until this browser tab is closed */
+  sync(){
+   if(!id)return;
+   if(up){const k=kid();if(!TL.live()||k){if(k)SS('english-platform-ncl','1');else SS('english-platform-pv','1');save();location.reload()}return}
+   if(!TL.live()||SS('english-platform-ncl')||kid()||st.view==='welcome'||st.view==='privacy')return;
+   up=true;
+   (function(w,d,a,r,i,t,y){w[a]=w[a]||function(){(w[a].q=w[a].q||[]).push(arguments)};t=d.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=d.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,'clarity','script',id);
+  }};
 })();
 function bankXp(n,lesson){const t=today();if(P.day.d!==t)P.day={d:t,xp:0,n:0};P.day.xp+=n;P.xp+=n;if(lesson)P.day.n=(P.day.n||0)+1}
 const dayN=()=>P.day.d===today()?(P.day.n||0):0,lesW=n=>n===1?'حلقة واحدة':n===2?'حلقتان':n+' حلقات';
@@ -420,11 +441,13 @@ function nextStep(){st.i++;ui={};if(st.i>=st.steps.length){finish();return}rende
 /* ---------- routing ---------- */
 const NVI=n=>`<img class="nvi" src="img/${n}.webp" alt="" aria-hidden="true" draggable="false">`;
 const TABS=[['story','القصة',NVI('i-book')],['grammar','القواعد',NVI('i-abc')],['kids','الأطفال',NVI('zuzu-wave')],['tests','الاختبارات',NVI('i-test')],['review','المراجعة',NVI('i-review')],['me','تقدّمي',NVI('i-target')]];
-const navTabs=()=>P.aud==='kids'?['kids','review','me']:['story','grammar','tests','review','me'],homeTab=()=>P.aud==='kids'?'kids':'story';
+/* a learner who has only ever used the kids section keeps the short bar; everyone else sees both sections in the bar */
+const kidsOnly=()=>P.aud==='kids'&&!P.ad,navTabs=()=>kidsOnly()?['kids','review','me']:['story','grammar','tests','kids','review','me'],homeTab=()=>P.aud==='kids'?'kids':'story';
 function drawNav(){
  if(st.tab==='kids'&&P.aud!=='kids'){P.aud='kids';save()}else if(P.aud==='kids'&&['story','grammar','tests'].includes(st.tab)){P.aud='adult';save()}
+ if(!P.ad&&['story','grammar','tests'].includes(st.tab)){P.ad=true;save()}
  const due=dueItems().length,nt=navTabs();
- nav.innerHTML=TABS.filter(x=>nt.includes(x[0])).map(([id,l,ic])=>`<button type="button" data-tab="${id}"${st.tab===id?' aria-current="page"':''}><span class="${id==='review'&&due?'dot':''}">${ic}</span>${l}${id==='review'&&due?`<span class="sr">، ${due} للمراجعة</span>`:''}</button>`).join('');
+ nav.dataset.n=nt.length;nav.innerHTML=nt.map(t=>TABS.find(x=>x[0]===t)).map(([id,l,ic])=>`<button type="button" data-tab="${id}"${st.tab===id?' aria-current="page"':''}><span class="${id==='review'&&due?'dot':''}">${ic}</span>${l}${id==='review'&&due?`<span class="sr">، ${due} للمراجعة</span>`:''}</button>`).join('');
  nav.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));
 }
 function openTab(t,push=true){
@@ -440,7 +463,7 @@ addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(st.view==='
 
 const R={};
 function render(){
- const v=st.view;
+ const v=st.view;CL.sync();
  bar.hidden=!(v==='lesson'||v==='quiz');nav.hidden=v!=='tab';sheet.hidden=true;
  document.body.classList.toggle('kids',st.mode==='kids'||(v==='tab'&&st.tab==='kids'));
  view.scrollTop=0;
@@ -587,7 +610,6 @@ T.story=()=>{
  ${!P.level&&fresh?`<p class="note">تعرف بعض الإنجليزية؟ <button class="lnk" type="button" id="toPl" style="padding:6px 2px;min-height:0;position:relative">حدّد مستواك أولاً</button></p>`:''}
  <h2 class="sec">حلقات الموسم</h2>${html}
  ${endBox}${libH(lv)}${lockBox}
- ${K.length?`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 9 سنوات</span><span class="ee">${dK} من ${K.length} مغامرة</span></span></button>`:''}
  ${privH()}`;
  bindPath();bindSnd();bindThm();bindPv();
  view.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.s;if(unlocked(l)){P.season=l;save();T.story();return}
@@ -609,7 +631,7 @@ T.kids=()=>{
  <div class="khero"><span class="kz">${zuzu('wave')}</span><div class="kb"><b>أهلاً يا بطل!</b><span>${P.done[next.id]?'أعد':'هيّا نبدأ'} المغامرة ${next.n}: ${esc(next.title)}</span></div></div>
  <div class="season"><span class="k">للأطفال من 6 إلى 9 سنوات</span><h1>العب وتعلّم مع زيد ومنى</h1><p class="sub">كلمات بالصور والصوت، بلا قراءة طويلة. يُفضَّل أن يجلس أحد الوالدين مع الطفل في المرة الأولى.</p></div>
  ${html}
- <button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`;
+ ${kidsOnly()?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:''}`;
  bindPath();bindSnd();bindThm();
  view.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.q)));
  setGo(`${P.done[next.id]?'أعد':'ابدأ'} المغامرة ${next.n}`);ui.check=()=>startLesson(next.id);
@@ -617,28 +639,27 @@ T.kids=()=>{
 /* first visit: one screen that asks where to start, then never again */
 const W={};
 /* ---------- privacy page and problem reports ---------- */
-const voiceCr=()=>CLIPS.size?'<p class="hint">الأصوات المسجّلة مولّدة عبر elevenlabs.io</p>':'';
-const privH=()=>(!TL.on()?'<p class="hint">بلا حساب وبلا إعلانات. يُحفظ تقدمك على هذا الجهاز فقط.</p>'
- :`<p class="hint">بلا حساب وبلا إعلانات. ${TL.live()?'':'أوقفتَ إرسال بيانات الاستخدام. '}<button class="lnk pvi" type="button" data-pv>الخصوصية</button></p>`)+voiceCr();
+const privH=()=>!TL.on()?'<p class="hint">يُحفظ تقدمك على هذا الجهاز فقط.</p>'
+ :'<p class="hint"><button class="lnk pvi" type="button" data-pv>الخصوصية</button></p>';
 function bindPv(){view.querySelectorAll('[data-pv]').forEach(b=>b.addEventListener('click',openPrivacy))}
 function openPrivacy(){st.pback={view:st.view,tab:st.tab};st.view='privacy';ui={};render();view.focus({preventScroll:true})}
 R.privacy=()=>{
  const on=TL.live(),back=()=>{const b=st.pback||{view:'tab',tab:homeTab()};st.pback=null;if(b.view==='welcome'){st.view='welcome';render()}else openTab(b.tab)};
  view.innerHTML=`<div class="hello"><span class="k">الخصوصية</span><h1>ما الذي نسجّله؟</h1></div>
- <div class="box pv"><h3>لا نعرف من أنت</h3><p>لا نطلب اسماً ولا بريداً ولا رقم هاتف، ولا توجد إعلانات ولا أدوات تتبّع من جهات أخرى. يُنشأ على جهازك رقم عشوائي يربط جلساتك ببعضها، ولا يدل على هويتك.</p></div>
+ <div class="box pv"><h3>لا نعرف من أنت</h3><p>لا نطلب اسماً ولا بريداً ولا رقم هاتف، ولا توجد إعلانات${CL.id?'':' ولا أدوات تتبّع من جهات أخرى'}. يُنشأ على جهازك رقم عشوائي يربط جلساتك ببعضها، ولا يدل على هويتك.</p></div>
  <div class="box pv"><h3>ما نسجّله</h3><ul class="miss">
   <li>الحلقات والاختبارات التي تبدؤها أو تنهيها أو تغادرها، ومدتها</li>
   <li>نتيجة كل خطوة: صحيحة أو خاطئة، ومن المحاولة الأولى أم لا</li>
   <li>ما تكتبه أو تقوله بالإنجليزية في التمارين، أول 200 حرف فقط</li>
-  <li>الأخطاء التقنية، ونوع الجهاز والمتصفح وحجم الشاشة</li></ul>
-  <p class="sub">في قسم الأطفال لا نسجّل أي نص مكتوب أو منطوق، بل النتائج فقط. لا تكتب في إجاباتك معلومات حقيقية خاصة بك مثل رقم هاتفك أو عنوانك.</p></div>
+  <li>الأخطاء التقنية، ونوع الجهاز والمتصفح وحجم الشاشة</li>${CL.id?'<li>في قسم الكبار: تسجيل لتصفحك (النقرات والتمرير وما يظهر على الشاشة) عبر خدمة Microsoft Clarity، وهي تحجب ما تكتبه في خانات الإدخال</li>':''}</ul>
+  <p class="sub">في قسم الأطفال لا نسجّل أي نص مكتوب أو منطوق، بل النتائج فقط${CL.id?'، ولا تعمل فيه خدمة Clarity':''}. لا تكتب في إجاباتك معلومات حقيقية خاصة بك مثل رقم هاتفك أو عنوانك.</p></div>
  <div class="box pv"><h3>لماذا؟</h3><p>لنعرف أين يتعثّر المتعلمون: سؤال يخطئ فيه الجميع، أو إجابة صحيحة لم نقبلها، أو درس يغادره كثيرون. هذا ما يجعل الدروس أفضل في كل تحديث.</p>
-  <p class="sub">تُحفظ البيانات في جدول على Google Drive خاص بصاحب المنصة، ولا تُباع ولا تُشارك مع أحد.</p></div>
+  <p class="sub">${CL.id?'تُحفظ بيانات الاستخدام في جدول على Google Drive خاص بصاحب المنصة. تسجيلات التصفح تُحفظ لدى Microsoft وتخضع لسياسة الخصوصية الخاصة بها.':'تُحفظ البيانات في جدول على Google Drive خاص بصاحب المنصة، ولا تُباع ولا تُشارك مع أحد.'}</p></div>
  <div class="box pv"><h3>إرسال بيانات الاستخدام</h3><div class="seg3" role="group" aria-label="إرسال بيانات الاستخدام"><button type="button" data-tl="1" aria-pressed="${on}"><b>مفعّل</b></button><button type="button" data-tl="0" aria-pressed="${!on}"><b>متوقف</b></button></div>
   <p class="sub">${on?'يمكنك إيقافه متى شئت، ولن يتغير شيء في دروسك.':'لا نرسل شيئاً تلقائياً. البلاغ الذي تكتبه بنفسك يصل إلينا دون رقم جهازك.'}</p></div>
  <button class="btn ghost" type="button" id="pvR">أبلغ عن مشكلة</button>
  <button class="lnk" type="button" id="pvB" style="align-self:center;padding-inline:20px">رجوع</button>`;
- view.querySelectorAll('[data-tl]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.tl==='1';if(v!==TL.live()){TL.set(v);toast(v?'فعّلت إرسال بيانات الاستخدام.':'أوقفت إرسال بيانات الاستخدام.')}R.privacy()}));
+ view.querySelectorAll('[data-tl]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.tl==='1';if(v!==TL.live()){TL.set(v);toast(v?'فعّلت إرسال بيانات الاستخدام.':'أوقفت إرسال بيانات الاستخدام.');CL.sync()}R.privacy()}));
  $('#pvR').addEventListener('click',()=>openReport(false));$('#pvB').addEventListener('click',back);
  act.hidden=true;
 };
@@ -786,7 +807,7 @@ T.me=()=>{
   ${(()=>{const gp=GR.filter(g=>(P.gram[g.id]||0)>=6).length;return `<div class="kv"><span>دروس القواعد المجتازة</span><b dir="ltr">${gp} / ${GR.length}</b></div><div class="meter"><i style="width:${GR.length?gp/GR.length*100:0}%"></i></div>`})()}
   <div class="kv"><span>المستوى المقدَّر</span><b>${P.level?(P.level==='pre'?'دون A1':esc(P.level)):'لم يُحدَّد'}</b></div></div>
  ${adult.filter(l=>P.done[l.id]).length?`<div class="box"><h3>ما صرت تستطيعه</h3><ul class="skills">${adult.filter(l=>P.done[l.id]).flatMap(l=>l.skills||[]).map(([a,e])=>`<li>${IC.okb}<span><b>${esc(a)}</b><span class="en" lang="en">${esc(e)}</span></span></li>`).join('')}</ul></div>`:''}
- ${kids.length?(P.aud==='kids'?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:`<button class="ep swa" type="button" data-q="kids"><span class="swi">${zuzu('wave')}</span><span class="etx"><span class="k">قسم الأطفال</span><span class="et">مغامرات للأطفال من 6 إلى 9 سنوات</span><span class="ee">${dK} من ${kids.length} مغامرة</span></span></button>`):''}
+ ${kidsOnly()?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:''}
  ${TL.on()?'<button class="lnk" type="button" id="meR" style="align-self:center">أبلغ عن مشكلة</button><button class="lnk" type="button" data-pv style="align-self:center">الخصوصية وبيانات الاستخدام</button>':''}
  <button class="lnk" type="button" id="reset" style="align-self:center;color:var(--err)">مسح تقدمي على هذا الجهاز</button>`;
  bindPv();if($('#meR'))$('#meR').addEventListener('click',()=>openReport(false));
@@ -1572,6 +1593,7 @@ function start(data){
  if(st.view==='tab'){const h=location.hash.slice(1),hot=!!(data&&typeof data.view==='string');
   if(TABS.some(x=>x[0]===h))st.tab=h;else if(!hot){st.tab=homeTab();if(!P.wel)st.view='welcome'}}
  if(st.view==='welcome'&&P.wel)st.view='tab';
+ if(CL.back()&&st.view==='tab'){st.pback={view:'tab',tab:st.tab};st.view='privacy'}
  $('#xpN').textContent=st.xp||0;comboUI();render();
  if(!(data&&typeof data.view==='string'&&data.view!=='tab')){const ua=navigator.userAgent||'',mob=/Mobi|Android|iPhone|iPad/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));
   TL.tab=st.view==='tab'?st.tab:'';
