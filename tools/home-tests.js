@@ -20,7 +20,7 @@ await p.click('#wNew');await p.waitForTimeout(300);s=await S(p);
 ok(s.view==='lesson'&&s.P&&s.P.wel===true,'start from zero: episode opens, choice remembered');
 const lid=await p.evaluate(()=>__T.state().steps.length);ok(lid>0,'lesson has steps: '+lid);
 await p.click('#quit');await p.click('#qLeave');await p.waitForTimeout(300);s=await S(p);
-ok(s.view==='tab'&&s.cur==='story'&&s.nav.join()==='story,grammar,tests,kids,review,me','leaving the lesson lands on home with 6 tabs: '+s.nav.join());
+ok(s.view==='tab'&&s.cur==='story'&&s.nav.join()==='story,grammar,vocab,kids,review,me','leaving the lesson lands on home with 6 tabs: '+s.nav.join());
 ok(await p.locator('#toPl').isVisible(),'home still offers placement to a new learner');
 ok(!(await p.locator('.gmini').count()),'no daily goal row before any activity');
 ok(!(await p.locator('.quick').count()),'quick cards are gone');

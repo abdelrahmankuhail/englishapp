@@ -142,6 +142,25 @@ All of these are OFF inside the six frozen episodes (`l6 l7 a2e5 a2e6 b1e2 b1e3`
 - **Placement pool after the move of one item:** A2 grammar 7, B1 grammar 10 (the other cells are unchanged).
 - `tools/order-tests.js` covers all of the above.
 
+## Vocabulary section (`js/c-vocab-<lvl>.js`, 1 Jan 2027)
+
+Each file pushes topics onto `CONTENT.vocab.topics`:
+
+```js
+{id:"v-a1-05",lvl:"A1",ar:"الأكل والشرب",en:"Food and drink",words:[
+ {en:"water",ar:"ماء",ex:"Can I have some water, please?",exAr:"هل لي ببعض الماء من فضلك؟",art:"water"}, …]}
+```
+
+- `id`: `v-<lvl>-NN`. `lvl` must match it. Topics show in file order inside their level.
+- `words`: 6 to 12 (the bank uses 10). The round needs at least 4 for its options.
+- `en`: lowercase word or short phrase, unique across the whole bank. `ar`: Arabic only, distinct inside the topic (it is an answer option).
+- `ex`: one English sentence of at most 9 words that contains the word (an ending of up to three letters is allowed: cooks, tourists). `exAr`: its translation.
+- Optional: `art` (a key of `CONTENT.art`), `sw` (`#rrggbb`, for colour words; not together with `art`), `alt` (other accepted spellings).
+- **Never reorder or delete a word of a published topic.** A review item is stored as `<topic id>:<position>`, so a moved word would hand a learner's review to another word. Add new words at the end; to retire a topic, leave it in place.
+- Engine: a topic becomes a pseudo-episode in `VEPS` (section `vocab`) with one `vq` step per word. A round copies the steps and gives each a form in `vm`: `mean`, `hear` or `spell`. In review (`rvStep`) a word comes back as `spell`, and as `hear` on the medium stage when sound is available.
+- Saved progress: `P.voc[id]` = best count of words known on the first try (integer, 0 to the topic's length). A topic is ticked from 80%.
+- Check with `node tools/validate-vocab.js js/c-vocab-*.js`.
+
 ## Library (`js/c-lib-<lvl>.js`)
 Extra graded reading and listening for one season. It is listed under the season's episodes, in content order, and the learner picks freely. A text is one sitting: it gives 10 points, feeds the reading/listening skill profile, and never enters spaced review.
 ```js

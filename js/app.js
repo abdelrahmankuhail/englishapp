@@ -82,7 +82,10 @@ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 /* library: extra graded reading and listening for a season. One text per sitting, outside the path, never in spaced review. */
 const LIB={};(C.lib||[]).forEach((x,n)=>{if(x&&x.id&&x.step&&!own(EPS,x.id))LIB[x.id]={id:x.id,section:'lib',lvl:x.lvl,n:n+1,title:x.title||x.step.title||'',ar:x.ar||'',kind:x.step.t,mins:x.mins||3,steps:[Object.assign({},x.step,{key:'lib'})]}});
 const libOf=lv=>Object.values(LIB).filter(x=>x.lvl===lv);
-const EP=id=>own(EPS,id)?EPS[id]:own(GEPS,id)?GEPS[id]:own(LIB,id)?LIB[id]:undefined;
+/* vocabulary: each topic becomes a pseudo-episode with one step per word, so a missed word joins spaced review by its position in the topic */
+const VT=(((C.vocab||{}).topics)||[]).filter(t=>t&&t.id&&Array.isArray(t.words)&&t.words.length>=4);
+const VEPS={};VT.forEach((t,n)=>{VEPS[t.id]={id:t.id,section:'vocab',lvl:t.lvl,n:n+1,title:t.ar,steps:t.words.map((w,i)=>({t:'vq',key:t.id+'#'+i,label:'كلمات: '+t.ar,ctx:'كلمات «'+t.ar+'»',w,_wi:i}))}});
+const EP=id=>own(EPS,id)?EPS[id]:own(GEPS,id)?GEPS[id]:own(VEPS,id)?VEPS[id]:own(LIB,id)?LIB[id]:undefined;
 const LVL=['A1','A2','B1','B2','C1'];
 const lvOf=e=>LVL.includes(e.lvl)?e.lvl:'A1';
 const listOf=(sec,lv)=>Object.values(EPS).filter(e=>(e.section||'adult')===sec&&(!lv||lvOf(e)===lv)).sort((a,b)=>a.n-b.n);
@@ -103,7 +106,7 @@ const today=()=>ld(new Date());
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ld(d)};
 const dShift=(t,n)=>{const [y,m,d]=t.split('-').map(Number);const x=new Date(y,m-1,d);x.setDate(x.getDate()+n);return ld(x)};
 const SK0=()=>({r:[],l:[],s:[],w:[]});
-let P={sv:2,xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};
+let P={sv:2,xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},voc:{},hold:{}};
 try{
  const o=JSON.parse(localStorage.getItem(KEY)||'null')||JSON.parse(localStorage.getItem('english-story-v3')||'null');
  if(o&&typeof o==='object'){
@@ -119,6 +122,7 @@ try{
   P.passed=obj(o.passed)?o.passed:{};P.open=obj(o.open)?o.open:{};P.season=['A1','A2','B1','B2','C1'].includes(o.season)?o.season:'';P.goal=[1,2,3].includes(+o.goal)?+o.goal:+o.goal===50?2:1;
   P.hist=Array.isArray(o.hist)?o.hist.filter(d=>typeof d==='string'&&D.test(d)).slice(-60):[];
   P.gram={};if(obj(o.gram))for(const [k,v] of Object.entries(o.gram))if(/^g-[a-c][12]-\d\d$/.test(k)&&Number.isInteger(v)&&v>=0&&v<=8)P.gram[k]=v;
+  P.voc={};if(obj(o.voc))for(const [k,v] of Object.entries(o.voc))if(own(VEPS,k)&&Number.isInteger(v)&&v>=0&&v<=VEPS[k].steps.length)P.voc[k]=v;
   {const dk=Object.keys(P.done).some(k=>(EPS[k]||{}).section==='kids'),da=Object.keys(P.done).some(k=>EPS[k]&&EPS[k].section!=='kids');P.aud=o.aud==='kids'||(o.aud!=='adult'&&dk&&!da&&!P.level)?'kids':'adult';P.ad=!!o.ad||P.aud==='adult'||da||!!P.level}P.wel=!!o.wel||P.xp>0||!!P.level||Object.keys(P.done).length>0||Object.keys(P.tests).length>0;
   P.sk=SK0();if(obj(o.sk))for(const k of Object.keys(P.sk))if(Array.isArray(o.sk[k]))P.sk[k]=o.sk[k].filter(x=>x===0||x===1).slice(-20);
   if(!P.hist.length&&P.last)for(let i=0;i<Math.min(P.streak||1,30);i++)P.hist.unshift(dShift(P.last,-i));
@@ -359,6 +363,7 @@ function setGo(label,enabled=true){go.textContent=label;go.disabled=!enabled;if(
 function progress(n){const t=st.steps.length;if(!t)return;const d=Math.min(t,n??st.i);track.innerHTML=Array.from({length:t},(_,k)=>`<i class="seg${k<d?' on':k===d?' cur':''}"></i>`).join('');track.setAttribute('aria-valuenow',Math.round(d/t*100))}
 /* which of the four skills a step gives evidence for (audio-only screens count as listening) */
 function skillOf(s){if(!s)return null;const t=s.t;
+ if(t==='vq')return s.vm==='hear'?(ui.vshown?'r':'l'):s.vm==='spell'?'w':'r';
  if(t==='listen'||t==='pair'||t==='dialog'||s.listen||(s._aud&&!ui.helped))return 'l';
  if(t==='speak')return 's';
  if(['write','type','build','recall','chat','clarify'].includes(t))return 'w';
@@ -367,7 +372,7 @@ function skillOf(s){if(!s)return null;const t=s.t;
 /* only the first independent attempt counts; skipped or undecided steps are not scored */
 function mark(key,ok,label){if(key&&!(key in st.first)){st.first[key]=ok;st.labels[key]=label;const k=skillOf(curS());if(k){P.sk[k].push(ok?1:0);P.sk[k]=P.sk[k].slice(-20)}}}
 function queueReview(s){if(s.review||st.mode==='review')return;const last=st.steps[st.steps.length-1],pos=last&&last.t==='chat'?st.steps.length-1:st.steps.length;if(pos>st.i)st.steps.splice(pos,0,Object.assign({},s,{review:true}))}
-const RVT={recall:'مراجعة بلا خيارات: استدعِ الجملة من ذاكرتك.',medium:'مراجعة بالسمع هذه المرة: استمع قبل أن تقرأ.',transfer:'موقف جديد باللغة نفسها التي تعلّمتها.'};
+const RVT={vocab:'مراجعة كلمة: هل ما زلت تتذكرها؟',recall:'مراجعة بلا خيارات: استدعِ الجملة من ذاكرتك.',medium:'مراجعة بالسمع هذه المرة: استمع قبل أن تقرأ.',transfer:'موقف جديد باللغة نفسها التي تعلّمتها.'};
 /* children who cannot read yet can hear the Arabic instruction, where the device has an Arabic voice */
 const arVoice=()=>{try{return 'speechSynthesis' in window?speechSynthesis.getVoices().find(v=>/^ar([-_]|$)/i.test(v.lang))||null:null}catch(e){return null}};
 const arText=s=>[s.ctx,s.q,s.say&&hasArabic(s.say)?s.say:''].filter(Boolean).map(x=>String(x).replace(/[.،!؟\s]+$/,'')).join('. ').replace(/\[\[[^\]]*\]\]/g,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
@@ -440,14 +445,15 @@ function nextStep(){st.i++;ui={};if(st.i>=st.steps.length){finish();return}rende
 
 /* ---------- routing ---------- */
 const NVI=n=>`<img class="nvi" src="img/${n}.webp" alt="" aria-hidden="true" draggable="false">`;
-const TABS=[['story','القصة',NVI('i-book')],['grammar','القواعد',NVI('i-abc')],['kids','الأطفال',NVI('zuzu-wave')],['tests','الاختبارات',NVI('i-test')],['review','المراجعة',NVI('i-review')],['me','تقدّمي',NVI('i-target')]];
-/* a learner who has only ever used the kids section keeps the short bar; everyone else sees both sections in the bar */
-const kidsOnly=()=>P.aud==='kids'&&!P.ad,navTabs=()=>kidsOnly()?['kids','review','me']:['story','grammar','tests','kids','review','me'],homeTab=()=>P.aud==='kids'?'kids':'story';
+const TABS=[['story','القصة',NVI('i-book')],['grammar','القواعد',NVI('i-abc')],['vocab','الكلمات',NVI('i-words')],['kids','الأطفال',NVI('zuzu-wave')],['tests','الاختبارات',NVI('i-test')],['review','المراجعة',NVI('i-review')],['me','تقدّمي',NVI('i-target')]];
+/* a learner who has only ever used the kids section keeps the short bar; everyone else sees both sections in the bar.
+   The tests page is still a route (#tests) but has no place in the bar: it is reached from «تقدّمي», which stays lit while it is open. */
+const kidsOnly=()=>P.aud==='kids'&&!P.ad,navTabs=()=>kidsOnly()?['kids','review','me']:['story','grammar','vocab','kids','review','me'],homeTab=()=>P.aud==='kids'?'kids':'story';
 function drawNav(){
- if(st.tab==='kids'&&P.aud!=='kids'){P.aud='kids';save()}else if(P.aud==='kids'&&['story','grammar','tests'].includes(st.tab)){P.aud='adult';save()}
- if(!P.ad&&['story','grammar','tests'].includes(st.tab)){P.ad=true;save()}
+ if(st.tab==='kids'&&P.aud!=='kids'){P.aud='kids';save()}else if(P.aud==='kids'&&['story','grammar','vocab','tests'].includes(st.tab)){P.aud='adult';save()}
+ if(!P.ad&&['story','grammar','vocab','tests'].includes(st.tab)){P.ad=true;save()}
  const due=dueItems().length,nt=navTabs();
- nav.dataset.n=nt.length;nav.innerHTML=nt.map(t=>TABS.find(x=>x[0]===t)).map(([id,l,ic])=>`<button type="button" data-tab="${id}"${st.tab===id?' aria-current="page"':''}><span class="${id==='review'&&due?'dot':''}">${ic}</span>${l}${id==='review'&&due?`<span class="sr">، ${due} للمراجعة</span>`:''}</button>`).join('');
+ nav.dataset.n=nt.length;nav.innerHTML=nt.map(t=>TABS.find(x=>x[0]===t)).map(([id,l,ic])=>`<button type="button" data-tab="${id}"${st.tab===id||(id==='me'&&st.tab==='tests')?' aria-current="page"':''}><span class="${id==='review'&&due?'dot':''}">${ic}</span>${l}${id==='review'&&due?`<span class="sr">، ${due} للمراجعة</span>`:''}</button>`).join('');
  nav.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));
 }
 function openTab(t,push=true){
@@ -473,6 +479,7 @@ function render(){
  if(v==='done'){R.done();return}
  if(v==='qdone'){Q.done();return}
  if(v==='gram'){G.show();return}
+ if(v==='voc'){V.show();return}
  if(v==='welcome'){W.show();return}
  if(v==='privacy'){R.privacy();return}
  openTab(homeTab());
@@ -499,6 +506,8 @@ function startLesson(id,o){
 const RVM=b=>b<=1?'recall':b===2?'medium':'transfer';
 const GEN=new Set(['reply','guess','type','build','clarify']);
 function rvStep(base,mode,extra){
+ /* a word comes back typed from its meaning, and once by ear on the third review */
+ if(base.t==='vq')return Object.assign({},base,{review:true,_rv:'vocab',vm:mode==='medium'&&canHear()?'hear':'spell'},extra);
  const s=Object.assign({},base,{review:true,_rv:mode},extra);
  const line=base.t==='reply'?base.en:base.say,arLine=hasArabic(line||'');
  /* an Arabic prompt ('رتّب جملة …') becomes an instruction to write the sentence, not something to play aloud */
@@ -635,7 +644,7 @@ T.kids=()=>{
  <div class="khero"><span class="kz">${zuzu('wave')}</span><div class="kb"><b>أهلاً يا بطل!</b><span>${P.done[next.id]?'أعد':'هيّا نبدأ'} المغامرة ${next.n}: ${esc(next.title)}</span></div></div>
  <div class="season"><span class="k">للأطفال من 6 إلى 9 سنوات</span><h1>العب وتعلّم مع زيد ومنى</h1><p class="sub">كلمات بالصور والصوت، بلا قراءة طويلة. يُفضَّل أن يجلس أحد الوالدين مع الطفل في المرة الأولى.</p></div>
  ${html}
- ${kidsOnly()?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:''}`;
+ ${kidsOnly()?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والكلمات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:''}`;
  bindPath();bindSnd();bindThm();
  view.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.q)));
  setGo(`${P.done[next.id]?'أعد':'ابدأ'} المغامرة ${next.n}`);ui.check=()=>startLesson(next.id);
@@ -717,6 +726,98 @@ T.grammar=()=>{
  view.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>G.open(b.dataset.g)));
  bindSnd();bindThm();act.hidden=true;
 };
+/* ---------- vocabulary: topics by level -> a deck of cards -> a short round of questions ---------- */
+const vPass=n=>Math.ceil(n*.8);
+T.vocab=()=>{
+ const lvls=LVL.filter(l=>VT.some(x=>x.lvl===l));
+ if(!lvls.length){view.innerHTML='<p class="note">لا توجد كلمات بعد.</p>';act.hidden=true;return}
+ const mine=lvls.filter(l=>LVL.indexOf(l)<=LVL.indexOf(P.level)).pop(),lv=lvls.includes(st.vlv)?st.vlv:mine||lvls[0];st.vlv=lv;
+ const L=VT.filter(x=>x.lvl===lv),all=VT.reduce((a,t)=>a+t.words.length,0),known=VT.reduce((a,t)=>a+(P.voc[t.id]||0),0);
+ view.innerHTML=`<div class="top">${chipsH()}<span class="tbtn">${thmH()}${sndH()}</span></div>
+ <div class="season"><span class="k">الكلمات</span><h1>كلمات تحتاجها كل يوم</h1><p class="sub">${all} كلمة في ${VT.length} موضوعاً من ${lvls.map(l=>E(l)).join(' و')}. في كل موضوع بطاقات تسمع فيها الكلمة وتراها في جملة، ثم تمرين قصير. الكلمات التي تخطئ فيها تعود إليك في المراجعة. عرفت حتى الآن ${known} من ${all}.</p></div>
+ <div class="seasons" role="tablist" aria-label="المستويات">${lvls.map(l=>{const a=VT.filter(x=>x.lvl===l);return `<button type="button" role="tab" data-vl="${l}" aria-selected="${l===lv}"><b dir="ltr">${l}</b><small dir="ltr">${a.filter(x=>P.voc[x.id]>=vPass(x.words.length)).length}/${a.length}</small></button>`}).join('')}</div>
+ <div class="glist">${L.map((x,i)=>{const b=P.voc[x.id],n=x.words.length,ok=b>=vPass(n);return `<button class="ep gcard${ok?' ok':''}" type="button" data-v="${x.id}"><span class="gn" dir="ltr">${ok?IC.check:i+1}</span><span class="etx"><span class="k" dir="ltr" lang="en">${esc(x.en)}</span><span class="et">${esc(x.ar)}</span><span class="ee en" lang="en" dir="ltr">${x.words.slice(0,4).map(w=>esc(w.en)).join(' · ')} …</span><span class="est">${b!=null?`عرفت ${b} من ${n} من أول محاولة`:n+' كلمات · لم تبدأ بعد'}</span></span></button>`}).join('')}</div>`;
+ view.querySelectorAll('[data-vl]').forEach(b=>b.addEventListener('click',()=>{st.vlv=b.dataset.vl;render()}));
+ view.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>V.open(b.dataset.v)));
+ bindSnd();bindThm();act.hidden=true;
+};
+const V={};
+const vPic=w=>w.art?`<span class="vpic">${art(w.art)}</span>`:w.sw?`<span class="vsw" style="background:${esc(w.sw)}"></span>`:'';
+/* the example sentence with the word itself in bold, whatever ending it carries there (cooks, tourists) */
+const vEx=w=>{const e=esc(w.ex),stem=esc(w.en).replace(/e$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),m=new RegExp('(^|[^A-Za-z])('+stem+'[a-z]{0,3})(?![A-Za-z])','i').exec(e);return m?e.slice(0,m.index+m[1].length)+'<b>'+m[2]+'</b>'+e.slice(m.index+m[0].length):e};
+const vInfo=w=>`${E(esc(w.en))}: ${esc(w.ar)}<br>${E(esc(w.ex))}<br><small>${esc(w.exAr)}</small>`;
+const vNorm=v=>norm(v).replace(/^(?:a|an|the|to)\s+/,'').replace(/\s+/g,' ').trim();
+const vOk=(w,raw)=>{const v=vNorm(raw);return !!v&&[w.en,...(w.alt||[])].some(x=>vNorm(x)===v)};
+/* one letter added, dropped, changed or two swapped */
+const vNear=(a,b)=>{a=vNorm(a);b=vNorm(b);if(a===b||Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;const ra=a.slice(i),rb=b.slice(i);return ra.slice(1)===rb.slice(1)||ra.slice(1)===rb||ra===rb.slice(1)||(ra.length>1&&ra[0]===rb[1]&&ra[1]===rb[0]&&ra.slice(2)===rb.slice(2))};
+V.open=id=>{if(!VEPS[id])return;TL.ev('go',{id});hush();talk(0);st=Object.assign(st,{view:'voc',vid:id,mode:'',tab:'vocab'});ui={};render();view.focus({preventScroll:true})};
+V.show=()=>{
+ const t=VT.find(x=>x.id===st.vid);if(!t){openTab('vocab');return}
+ const n=t.words.length,k=Math.max(0,Math.min(n-1,ui.k||0)),w=t.words[k],b=P.voc[t.id];
+ view.innerHTML=`<div class="vdeck"><button class="lnk gback" type="button" id="vBack"><span aria-hidden="true">→</span> مواضيع ${E(t.lvl)}</button>
+ <span class="k">${esc(t.ar)} · الكلمة ${k+1} من ${n}</span>
+ <div class="vdots" aria-hidden="true">${t.words.map((_,i)=>`<i class="${i<k?'d':i===k?'on':''}"></i>`).join('')}</div>
+ <section class="vcard">${vPic(w)}
+  <div class="vword"><button class="play" type="button" id="vSay" aria-label="استمع إلى الكلمة">${IC.spk}</button><span class="en" lang="en" dir="ltr">${esc(w.en)}</span></div>
+  <p class="vmean">${esc(w.ar)}</p>
+  <div class="vex"><button class="play sm" type="button" id="vExB" aria-label="استمع إلى الجملة">${IC.spk}</button><span><span class="en" lang="en" dir="ltr">${vEx(w)}</span><small>${esc(w.exAr)}</small></span></div>
+ </section>
+ <div class="vnav">${k>0?'<button class="lnk" type="button" id="vPrev">الكلمة السابقة</button>':''}${k<n-1?'<button class="lnk" type="button" id="vSkip">أعرفها، إلى التمرين</button>':''}</div>
+ ${k===n-1?`<p class="note">${b!=null?`أفضل نتيجة لك: ${b} من ${n}. `:''}التمرين ${n} أسئلة: تختار المعنى، ثم تسمع وتختار، ثم تكتب الكلمة.</p>`:''}</div>`;
+ $('#vBack').addEventListener('click',()=>openTab('vocab'));
+ $('#vSay').addEventListener('click',()=>say(w.en));$('#vExB').addEventListener('click',()=>say(w.ex));
+ const to=j=>{ui.k=j;ui.said=false;render();view.focus({preventScroll:true})};
+ if($('#vPrev'))$('#vPrev').addEventListener('click',()=>to(k-1));
+ if($('#vSkip'))$('#vSkip').addEventListener('click',()=>V.start(t.id));
+ if(!ui.said){ui.said=true;say(w.en)}
+ setGo(k<n-1?'الكلمة التالية':`ابدأ التمرين: ${n} أسئلة`);ui.check=()=>k<n-1?to(k+1):V.start(t.id);
+};
+/* a round asks every word of the topic once, easiest form first: meaning, then by ear, then typed. Without sound the ear questions become meaning questions. */
+const vPlan=(n,hear)=>{const nh=hear?Math.floor(n*.3):0,nm=Math.ceil(n*.4)+(hear?0:Math.floor(n*.2));return Array.from({length:n},(_,k)=>k<nm?'mean':k<nm+nh?'hear':'spell')};
+V.start=id=>{
+ const ep=VEPS[id];if(!ep)return;
+ const ord=shuffle(ep.steps.map((_,i)=>i)),plan=vPlan(ord.length,canHear());
+ const steps=ord.map((i,k)=>Object.assign({},ep.steps[i],{_idx:i,vm:plan[k]}));
+ hush();st=Object.assign(st,{view:'lesson',mode:'vocab',tab:'vocab',lid:id,i:0,steps,xp:0,combo:0,best:0,first:{},labels:{},fixed:0,result:null,vres:null,ret:null,unsure:{},t0:Date.now()});ui={};
+ TL.ev('ls',{id,n:steps.length,m:{rep:P.voc[id]!=null?1:0}});
+ $('#xpN').textContent='0';comboUI();render();view.focus({preventScroll:true});
+};
+/* vocabulary question in three forms: mean (see and hear the word, choose its meaning), hear (sound only, choose the word), spell (meaning shown, type the word) */
+R.vq=s=>{
+ const w=s.w,W=(EP(s._lid||st.lid)||{steps:[s]}).steps.map(x=>x.w),me=s._wi,m=s.vm||'mean';
+ if(m==='spell'){
+  ui.tries=ui.tries||0;
+  view.innerHTML=`${ctxH(s)}<h2 class="q">اكتب الكلمة بالإنجليزية</h2><div class="vask">${vPic(w)}<p class="vmean">${esc(w.ar)}</p></div>
+  <form id="tf" autocomplete="off"><label for="tin" class="lbl">اكتب هنا بالإنجليزية</label><input class="field" id="tin" lang="en" dir="ltr" autocapitalize="off" autocomplete="off" spellcheck="false" autocorrect="off" enterkeyhint="done"></form>`;
+  const tin=$('#tin');
+  tin.addEventListener('input',()=>setGo('تحقق',tin.value.trim().length>0));
+  $('#tf').addEventListener('submit',e=>{e.preventDefault();if(tin.value.trim()&&sheet.hidden)ui.check()});
+  setGo('تحقق',false);
+  ui.check=()=>{
+   const raw=tin.value.trim();if(!raw)return;
+   if(hasArabic(raw)){feedback('try','بالإنجليزية من فضلك','اكتب الكلمة بالحروف الإنجليزية.',{btn:'حسناً',next:()=>tin.focus()});return}
+   if(vOk(w,raw)){tin.disabled=true;mark(s.key,ui.tries===0,s.label);say(w.en);good(ui.tries===0,vInfo(w));return}
+   mark(s.key,false,s.label);
+   if(ui.tries===0){ui.tries=1;breakCombo();
+    feedback('try',pickOne(TRY),`${vNear(raw,w.en)?'قريب جداً، راجع التهجئة. ':''}تبدأ بحرف ${E(esc(w.en[0]))} وعدد حروفها ${w.en.replace(/[^a-z]/g,'').length}.`,{btn:'جرّب مرة أخرى',next:()=>{tin.focus();tin.select()}});return}
+   tin.disabled=true;say(w.en);const back=!s.review&&st.mode!=='review';if(back)queueReview(s);
+   bad(`${vInfo(w)}<br>كتبت: ${E(esc(raw))}`,{title:back?'لا بأس، ستعود إليك بعد قليل':'إليك الكلمة'});
+  };
+  return}
+ ui.order=ui.order||shuffle([me,...shuffle(W.map((_,i)=>i).filter(i=>i!==me)).slice(0,3)]);
+ const ans=ui.order.indexOf(me),hear=m==='hear';
+ view.innerHTML=`${ctxH(s)}<h2 class="q">${hear?'استمع واختر الكلمة التي سمعتها':'ما معنى هذه الكلمة؟'}</h2>
+ <div class="vask">${hear?`<button class="play huge" type="button" id="vSay" aria-label="استمع إلى الكلمة">${IC.spk}</button><p class="vmean" id="vhid" hidden>${esc(w.ar)}</p>`:`<div class="vword"><button class="play" type="button" id="vSay" aria-label="استمع إلى الكلمة">${IC.spk}</button><span class="en" lang="en" dir="ltr">${esc(w.en)}</span></div>`}</div>
+ <div class="opts">${ui.order.map((i,n)=>`<button class="opt" type="button" aria-pressed="false" data-o="${n}">${hear?E(esc(W[i].en)):esc(W[i].ar)}</button>`).join('')}</div>
+ ${hear?'<button class="lnk" type="button" id="vNoS" style="align-self:center">لا أسمع الصوت</button>':''}`;
+ $('#vSay').addEventListener('click',()=>say(w.en));
+ if(!ui.said){ui.said=true;say(w.en)}
+ /* without sound the meaning is shown instead: the question is still a real one (meaning -> word), so it keeps its credit but counts as reading */
+ if(hear){const show=()=>{$('#vhid').hidden=false;$('#vNoS').hidden=true};if(ui.vshown)show();$('#vNoS').addEventListener('click',()=>{ui.vshown=true;show()})}
+ picked(n=>{ui.pick=n;setGo('تحقق',true)});setGo('تحقق',false);
+ s.hint=hear?'استمع مرة أخرى، وانتبه لأول صوت في الكلمة وآخره.':'تذكّرها في جملتها: [['+w.ex+']]';
+ ui.check=()=>judge(s,ans,{scored:true,okMsg:vInfo(w),errMsg:`الصحيح: ${hear?E(esc(w.en)):esc(w.ar)}<br>${vInfo(w)}`});
+};
 const G={};
 const EPGRAM={l1:'g-a1-01',l2:'g-a1-01',l3:'g-a1-05',l4:'g-a1-07',l5:'g-a1-06',l8:'g-a1-02',l9:'g-a1-02',
  a2e1:'g-a2-01',a2e2:'g-a2-06',a2e3:'g-a2-09',a2e4:'g-a1-09',a2e7:'g-a2-11',a2e8:'g-a2-06',
@@ -762,7 +863,7 @@ R.gq=s=>{
 };
 T.tests=()=>{
  const pl=C.tests.placement,sets=C.tests.sets||[];
- view.innerHTML=`<div class="season"><span class="k">الاختبارات</span><h1>اعرف مستواك وتدرّب</h1><p class="sub">ابدأ باختبار تحديد المستوى، ثم تدرّب على أسئلة القواعد والمفردات وفهم المقروء مع شرح لكل إجابة.</p></div>
+ view.innerHTML=`<button class="lnk gback" type="button" id="tBack"><span aria-hidden="true">→</span> تقدّمي</button><div class="season"><span class="k">الاختبارات</span><h1>اعرف مستواك وتدرّب</h1><p class="sub">ابدأ باختبار تحديد المستوى، ثم تدرّب على أسئلة القواعد والمفردات وفهم المقروء مع شرح لكل إجابة.</p></div>
  ${pl?`<div class="box"><h3>${esc(pl.title)}</h3><p class="sub">${esc(pl.blurb||'')}</p>
   <div class="lvls">${LV.map(([l,a])=>`<div class="${P.level===l?'on':''}">${l}<small>${a}</small></div>`).join('')}</div>
   ${P.level?`<p class="sub">مستواك المقدَّر: <b>${esc(P.level==='pre'?'دون A1':P.level)}</b>. يمكنك إعادة الاختبار متى شئت.</p>`:''}
@@ -772,6 +873,7 @@ T.tests=()=>{
  ${sets.map(s=>{const b=P.tests[s.id];return `<button class="ep" type="button" data-q="${esc(s.id)}"><span class="etx"><span class="k">${s.items.length} سؤالاً · ${E(esc(s.level||''))}</span><span class="et">${esc(s.title)}</span><span class="ee">${esc(s.blurb||'')}</span><span class="est">${b!=null?`أفضل نتيجة: ${b}%`:'لم تبدأ بعد'}</span></span></button>`}).join('')}
  <p class="note">هذه تمارين عامة لبناء المهارات، وليست نسخاً من اختبار رسمي مثل STEP أو IELTS. نماذج الاختبارات الرسمية تأتي في مرحلة لاحقة.</p>`;
  view.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>startQuiz(b.dataset.q)));
+ $('#tBack').addEventListener('click',()=>openTab('me'));
  act.hidden=true;
 };
 T.review=()=>{
@@ -803,6 +905,7 @@ T.me=()=>{
  ${goalH()}
  <div class="box"><p class="sub">هدفك اليومي: حلقات أو جلسات مراجعة أو اختبارات تُكملها حتى النهاية</p><div class="seg3">${[[1,'خفيف'],[2,'منتظم'],[3,'جاد']].map(([g,l])=>`<button type="button" data-g="${g}" aria-pressed="${P.goal===g}"><b>${l}</b> <small>${lesW(g)}</small></button>`).join('')}</div></div>
  <div class="stats"><div class="stat">${IC.flame}<b>${liveStreak()}</b><span>سلسلة الأيام</span></div><div class="stat">${IC.star}<b>${P.xp}</b><span>مجموع النقاط</span></div><div class="stat">${IC.okb}<b>${mastered()}</b><span>نقطة متقنة</span></div></div>
+ ${kidsOnly()?'':`<button class="ep swa" type="button" data-q="tests" id="meTests"><span class="swi">${I3('test')}</span><span class="etx"><span class="k">الاختبارات</span><span class="et">اختبار المستوى واختبارات المواسم</span><span class="ee">${P.level?'مستواك المقدَّر: '+(P.level==='pre'?'دون A1':esc(P.level))+'. أعد الاختبار أو جرّب اختبار نهاية الموسم.':'اعرف مستواك في دقائق، أو اختبر نفسك في نهاية كل موسم.'}</span></span></button>`}
  ${skillsH()}
  <div class="box"><h3 class="bh">الشارات <small dir="ltr">${bn} / ${B.length}</small></h3><div class="badges">${B.map(([t,on,ic,cl])=>`<div class="bd ${on?cl:'off'}"><span>${on?ic:IC.lock}</span><small>${t}</small></div>`).join('')}</div></div>
  <div class="box"><h3>الإنجاز</h3>
@@ -811,7 +914,7 @@ T.me=()=>{
   ${(()=>{const gp=GR.filter(g=>(P.gram[g.id]||0)>=6).length;return `<div class="kv"><span>دروس القواعد المجتازة</span><b dir="ltr">${gp} / ${GR.length}</b></div><div class="meter"><i style="width:${GR.length?gp/GR.length*100:0}%"></i></div>`})()}
   <div class="kv"><span>المستوى المقدَّر</span><b>${P.level?(P.level==='pre'?'دون A1':esc(P.level)):'لم يُحدَّد'}</b></div></div>
  ${adult.filter(l=>P.done[l.id]).length?`<div class="box"><h3>ما صرت تستطيعه</h3><ul class="skills">${adult.filter(l=>P.done[l.id]).flatMap(l=>l.skills||[]).map(([a,e])=>`<li>${IC.okb}<span><b>${esc(a)}</b><span class="en" lang="en">${esc(e)}</span></span></li>`).join('')}</ul></div>`:''}
- ${kidsOnly()?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والاختبارات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:''}
+ ${kidsOnly()?`<button class="ep swa" type="button" data-q="story"><span class="swi">${I3('book')}</span><span class="etx"><span class="k">قسم الكبار</span><span class="et">القصة والقواعد والكلمات</span><span class="ee">من المستوى A1 حتى C1</span></span></button>`:''}
  ${TL.on()?'<button class="lnk" type="button" id="meR" style="align-self:center">أبلغ عن مشكلة</button><button class="lnk" type="button" data-pv style="align-self:center">الخصوصية وبيانات الاستخدام</button>':''}
  <button class="lnk" type="button" id="reset" style="align-self:center;color:var(--err)">مسح تقدمي على هذا الجهاز</button>`;
  bindPv();if($('#meR'))$('#meR').addEventListener('click',()=>openReport(false));
@@ -1207,7 +1310,7 @@ function drawChat(){
  requestAnimationFrame(()=>{view.scrollTop=view.scrollHeight});
 }
 window.__T={scripted:(bot,stage,text,tries,lvl)=>{const t0=ui.tries;ui.tries=tries||0;try{return scripted(bot,stage,text,lvl)}finally{ui.tries=t0}},chain:(bot,from,text,end)=>chainStages(bot,from,text,end),canon:v=>canon(norm(v)),canonT:v=>canonT(v),typeOk:(s,raw)=>typeOk(s,raw),norm:v=>norm(v),near:(v,e)=>nearAnswer(v,e),pass:sc=>rubricPass(sc),
- jump:(id,i)=>{startLesson(id,{norecap:true});st.i=Math.max(0,st.steps.findIndex(x=>x._idx===i));ui={};render()},play:(id,steps)=>{startLesson(id,{norecap:true});st.steps=steps.map((x,i)=>Object.assign({},x,{_idx:i}));st.i=0;ui={};render()},recap:id=>recapOf(EPS[id]).map(x=>[x._lid,x._idx,x.t]),flush:()=>TL.flush(),clip:(t,w)=>clipOf(t,w),cur:()=>{const s=(st.steps||[])[st.i];if(!s)return null;const o=JSON.parse(JSON.stringify(s));if(s.qs)o.a=(s.qs[ui.qi||0]||{}).a;if(s.t==='pair')o.a=ui.t;return o},chatEx:()=>{const s=(st.steps||[])[st.i];if(!s||s.t!=='chat')return'';const x=s.bot.stages[ui.si||0];return x?x.example:''},quiz:id=>startQuiz(id),prog:()=>JSON.parse(JSON.stringify(P)),state:()=>({i:st.i,view:st.view,lid:st.lid,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen]),quiz:st.quiz?{id:st.quiz.id,a:(st.steps[st.i]||{}).a,lv:(st.steps||[]).map(x=>x.lvl||''),sk:(st.steps||[]).map(x=>x.skill||'')}:null})};
+ jump:(id,i)=>{startLesson(id,{norecap:true});st.i=Math.max(0,st.steps.findIndex(x=>x._idx===i));ui={};render()},play:(id,steps)=>{startLesson(id,{norecap:true});st.steps=steps.map((x,i)=>Object.assign({},x,{_idx:i}));st.i=0;ui={};render()},recap:id=>recapOf(EPS[id]).map(x=>[x._lid,x._idx,x.t]),flush:()=>TL.flush(),clip:(t,w)=>clipOf(t,w),cur:()=>{const s=(st.steps||[])[st.i];if(!s)return null;const o=JSON.parse(JSON.stringify(s));if(s.qs)o.a=(s.qs[ui.qi||0]||{}).a;if(s.t==='pair')o.a=ui.t;return o},chatEx:()=>{const s=(st.steps||[])[st.i];if(!s||s.t!=='chat')return'';const x=s.bot.stages[ui.si||0];return x?x.example:''},quiz:id=>startQuiz(id),voc:{open:id=>V.open(id),start:id=>V.start(id),ok:(w,raw)=>vOk(w,raw),near:(a,b)=>vNear(a,b),plan:(n,h)=>vPlan(n,h).join()},prog:()=>JSON.parse(JSON.stringify(P)),state:()=>({i:st.i,view:st.view,lid:st.lid,ik:(st.steps||[]).map(s=>s._ik||''),first:st.first,unsure:st.unsure||{},steps:(st.steps||[]).map(s=>[s.t,s._rv||'',!!s.gen,!!s._aud,!!s.listen]),vm:(st.steps||[]).map(s=>s.vm||''),quiz:st.quiz?{id:st.quiz.id,a:(st.steps[st.i]||{}).a,lv:(st.steps||[]).map(x=>x.lvl||''),sk:(st.steps||[]).map(x=>x.skill||'')}:null})};
 async function learnerSays(s,text){
  const bot=s.bot,stage=bot.stages[ui.si];
  ui.log.push({who:'me',en:text});ui.busy=true;drawChat();
@@ -1430,6 +1533,11 @@ function finish(){
    /* undecided answers keep their place and come back tomorrow */
    if(un[s._ik]&&!(s._ik in st.first)){const it=P.items[s._ik];if(it)it.due=addDays(1);return}
    schedule(s._lid,s._idx,st.first[s._ik]!==false)}});
+ }else if(st.mode==='vocab'){
+  /* a word missed on its first question comes back tomorrow in review, even if it was answered right later in the round */
+  const seen=new Set(),miss=[];let ok=0;
+  st.steps.forEach(s=>{if(seen.has(s._idx))return;seen.add(s._idx);if(st.first[s.key]!==false)ok++;else{miss.push(s.w);schedule(st.lid,s._idx,false)}});
+  st.xp+=10;P.voc[st.lid]=Math.max(P.voc[st.lid]||0,ok);st.vres={ok,n:seen.size,miss};
  }else{
   const ep=curL(),seenIdx=new Set(),lib=ep.section==='lib';
   st.xp+=lib?10:20;
@@ -1450,6 +1558,17 @@ R.done=()=>{
   ${r.miss.length?`<div class="box"><h3>سيعود إليك غداً</h3><ul class="miss">${[...new Set(r.miss)].map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`;
   setGo('العودة');ui.check=()=>openTab('review');return;
  }
+ if(st.mode==='vocab'){
+  const t=VT.find(x=>x.id===st.lid),same=VT.filter(x=>x.lvl===t.lvl),nx=same[same.indexOf(t)+1],v=st.vres||{ok:0,n:t.words.length,miss:[]},pass=v.ok>=vPass(v.n);
+  view.innerHTML=`<div class="win"><div class="tro">${pass?IC.trophy:I3('review')}</div><span class="k">كلمات: ${esc(t.ar)}</span><h1>${v.ok} من ${v.n}</h1><b class="bigxp" dir="ltr">+${st.xp}</b>
+  <p class="sub">${!v.miss.length?'عرفت كل الكلمات من أول محاولة.':pass?'عرفت أغلب الكلمات من أول محاولة.':'راجع البطاقات مرة أخرى ثم أعد التمرين، لا حدّ لعدد المحاولات.'}</p></div>
+  ${v.miss.length?`<div class="box"><h3>${v.miss.length===1?'كلمة واحدة ستعود':v.miss.length===2?'كلمتان ستعودان':v.miss.length+' كلمات ستعود'} إليك غداً في المراجعة</h3><ul class="vmiss">${v.miss.map(w=>`<li><span class="en" lang="en" dir="ltr">${esc(w.en)}</span><span>${esc(w.ar)}</span></li>`).join('')}</ul></div>`:''}
+  <div class="row vbtns"><button class="b2" type="button" id="vAgain">أعد التمرين</button>${pass?'<button class="b2" type="button" id="vCards">راجع البطاقات</button>':''}</div>`;
+  $('#vAgain').addEventListener('click',()=>V.start(t.id));if($('#vCards'))$('#vCards').addEventListener('click',()=>V.open(t.id));
+  if(pass&&nx){setGo('الموضوع التالي: '+nx.ar);ui.check=()=>V.open(nx.id)}
+  else if(pass){setGo('العودة إلى الكلمات');ui.check=()=>openTab('vocab')}
+  else{setGo('راجع البطاقات');ui.check=()=>V.open(t.id)}
+  return}
  if(curL().section==='lib'){const L=curL(),rest=libOf(L.lvl).filter(x=>!P.done[x.id]),nx=rest[0];
   view.innerHTML=`<div class="win"><div class="tro">${IC.trophy}</div><span class="k">${L.kind==='listen'?'أنهيت الاستماع':'أنهيت القراءة'}</span><h1 class="en" lang="en" dir="ltr">${esc(L.title)}</h1><b class="bigxp" dir="ltr">+${st.xp}</b></div>
   <div class="stats"><div class="stat">${IC.target}<b>${r.acc}%</b><span>صحيح من أول محاولة</span></div><div class="stat">${IC.star}<b>${libOf(L.lvl).filter(x=>P.done[x.id]).length} / ${libOf(L.lvl).length}</b><span>من مكتبة ${E(L.lvl)}</span></div></div>
@@ -1619,9 +1738,9 @@ $('#quit').addEventListener('click',()=>{ui.reset=false;ui.openLv=null;resetQd()
 $('#qStay').addEventListener('click',()=>qd.close());
 $('#qLeave').addEventListener('click',()=>{qd.close();hush();
  if(ui.openLv){const l=ui.openLv;ui.openLv=null;resetQd();startQuiz('gate-'+l);return}
- if(ui.reset){TL.ev('reset',{n:P.xp});P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},hold:{}};save();resetQd();toast('مُسح تقدمك.');openTab('me');return}
+ if(ui.reset){TL.ev('reset',{n:P.xp});P={xp:0,done:{},streak:0,last:'',items:{},level:null,tests:{},day:{d:'',xp:0,n:0},goal:1,passed:{},open:{},season:'',hist:[],sk:SK0(),gram:{},voc:{},hold:{}};save();resetQd();toast('مُسح تقدمك.');openTab('me');return}
  if(st.view==='lesson'||st.view==='quiz')TL.ev('lq',{id:st.view==='quiz'?(st.quiz||{}).id:st.lid,i:st.i,n:(st.steps||[]).length,m:{md:st.mode||'',st:(curS()||{}).t,sec:st.t0?Math.round((Date.now()-st.t0)/1000):undefined}});
- openTab(st.mode==='kids'?'kids':st.mode==='quiz'?((st.quiz||{}).gate?'story':'tests'):st.mode==='review'?'review':homeTab())});
+ openTab(st.mode==='kids'?'kids':st.mode==='vocab'?'vocab':st.mode==='quiz'?((st.quiz||{}).gate?'story':'tests'):st.mode==='review'?'review':homeTab())});
 qd.addEventListener('close',()=>setTimeout(()=>{resetQd();if(st.view==='tab')ui.openLv=null},50));
 document.addEventListener('keydown',e=>{
  if(qd.open||rd.open||e.target.matches('input,textarea'))return;
